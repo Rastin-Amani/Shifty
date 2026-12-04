@@ -1,0 +1,1 @@
+"""Shifty — application package."""
