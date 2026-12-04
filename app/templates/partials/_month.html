@@ -1,0 +1,119 @@
+<section
+    id="month"
+    class="rounded-box border border-base-300 bg-base-100 p-4 sm:p-5"
+    hx-get="/month?m={{ month_iso }}"
+    hx-trigger="refresh-month from:body"
+    hx-target="#month"
+    hx-swap="outerHTML"
+    aria-labelledby="month-title"
+>
+    <div class="flex items-center justify-between gap-2">
+        <h2 id="month-title" class="font-display text-xl tracking-[-0.02em]">{{ month_title }}</h2>
+        <div class="flex gap-1">
+            <a
+                class="btn btn-ghost btn-square btn-sm rounded-full"
+                href="/month?m={{ previous_iso }}"
+                hx-get="/month?m={{ previous_iso }}"
+                hx-target="#month"
+                hx-swap="outerHTML"
+                aria-label="Previous month"
+            >
+                <svg
+                    xmlns="http://www.w3.org/2000/svg"
+                    fill="none"
+                    viewBox="0 0 24 24"
+                    stroke-width="1.8"
+                    stroke="currentColor"
+                    class="size-4"
+                    aria-hidden="true"
+                >
+                    <path
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                        d="M15.75 19.5 8.25 12l7.5-7.5"
+                    />
+                </svg>
+            </a>
+            <a
+                class="btn btn-ghost btn-square btn-sm rounded-full"
+                href="/month?m={{ next_iso }}"
+                hx-get="/month?m={{ next_iso }}"
+                hx-target="#month"
+                hx-swap="outerHTML"
+                aria-label="Next month"
+            >
+                <svg
+                    xmlns="http://www.w3.org/2000/svg"
+                    fill="none"
+                    viewBox="0 0 24 24"
+                    stroke-width="1.8"
+                    stroke="currentColor"
+                    class="size-4"
+                    aria-hidden="true"
+                >
+                    <path
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                        d="m8.25 4.5 7.5 7.5-7.5 7.5"
+                    />
+                </svg>
+            </a>
+        </div>
+    </div>
+
+    <div
+        class="mt-3 grid grid-cols-7 gap-1 text-center font-mono text-[0.6rem] uppercase tracking-[0.1em] text-base-content/40"
+        aria-hidden="true"
+    >
+        <span>Mo</span>
+        <span>Tu</span>
+        <span>We</span>
+        <span>Th</span>
+        <span>Fr</span>
+        <span>Sa</span>
+        <span>Su</span>
+    </div>
+
+    <div class="mt-1 grid grid-cols-7 gap-1">
+        {% for week in weeks %}{% for cell in week %}
+            <a
+                href="/day?date={{ cell.day.isoformat() }}"
+                hx-get="/day?date={{ cell.day.isoformat() }}"
+                hx-target="#day-panel"
+                hx-swap="outerHTML show:#day-panel:top"
+                class="flex min-h-14 flex-col rounded-field border border-base-300/60 p-1.5 text-left transition-colors hover:border-base-content/30 {% if not cell.in_month %}opacity-40{% endif %} {% if cell.is_today %}
+                    ring-1 ring-primary
+                {% endif %} {% if cell.color %}bg-[color-mix(in_oklab,var(--shift)_14%,transparent)]{% endif %}"
+                {% if cell.color %}style="--shift: {{ cell.color }}"{% endif %}
+                title="{{ cell.day|day_label }}{% if cell.work %}
+                    · {{ cell.work.label }}
+                    {{ cell.work.start|clock }}–{{ cell.work.end|clock }}
+                {% else %}
+                    · Off
+                {% endif %}"
+            >
+                <span
+                    class="text-[0.7rem] tabular-nums {% if cell.is_today %}font-semibold{% else %}text-base-content/70{% endif %}"
+                >
+                    {{ cell.day.day }}
+                </span>
+                {% if cell.work %}
+                    <span
+                        class="mt-auto truncate text-[0.6rem] font-medium uppercase tracking-[0.04em] text-base-content"
+                    >
+                        {{ cell.work.label }}
+                    </span>
+                {% endif %}
+            </a>
+        {% endfor %}{% endfor %}
+    </div>
+
+    <div
+        class="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-base-300 pt-3"
+    >
+        <p class="text-xs text-base-content/60">
+            {{ stats.shifts }} shifts · {{ stats.hours|hours }} · {{ stats.days_off }} days off
+        </p>
+        {% include "partials/_legend.html" %}
+    </div>
+</section>

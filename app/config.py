@@ -12,6 +12,12 @@ class Settings(BaseSettings):
     app_name: str = "Shifty"
     app_version: str = "0.1.0"
 
+    # Schedule storage (PocketBase). Credentials live in .env, never in the repo.
+    pocketbase_url: str = ""
+    pocketbase_identity: str = ""
+    pocketbase_password: str = ""
+    pocketbase_timeout: float = 10.0
+
     @property
     def is_prod(self) -> bool:
         return self.env.lower() == "production"

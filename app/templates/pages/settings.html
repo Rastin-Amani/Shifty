@@ -1,0 +1,105 @@
+{% extends "base.html" %} {% block title %}Settings{% endblock %}
+{% block page %}
+    <div data-page-title="Settings" class="mx-auto w-full max-w-2xl px-5 py-10 sm:px-8 lg:py-14">
+        <p class="font-mono text-[0.65rem] uppercase tracking-[0.14em] text-base-content/45">
+            Settings
+        </p>
+        <h1 class="mt-3 font-display text-4xl leading-[1.1] tracking-[-0.025em] sm:text-5xl">
+            Your rotation
+        </h1>
+        <p class="mt-3 max-w-xl text-sm leading-6 text-base-content/65">
+            Change the loop, the shift types or the day it starts. Saved days keep their own times.
+        </p>
+
+        {% if error %}
+            <div class="alert alert-error alert-soft mt-5 text-sm" role="alert">{{ error }}</div>
+        {% endif %}
+        {% include "partials/_builder.html" %}
+
+        <section id="calendar" class="mt-12 rounded-box border border-base-300 bg-base-100 p-5">
+            <h2 class="font-display text-2xl tracking-[-0.02em]">Calendar</h2>
+            <p class="mt-1 text-sm leading-6 text-base-content/65">
+                Subscribe once. Every calendar app reads the same feed, and it follows your
+                overrides.
+            </p>
+
+            <label class="mt-4 block">
+                <span class="mb-1 block text-sm font-medium">Feed URL</span>
+                <span class="flex flex-wrap gap-2">
+                    <input
+                        class="input min-w-0 flex-1 font-mono text-xs"
+                        value="{{ feed_url }}"
+                        readonly
+                        aria-label="Feed URL"
+                    />
+                    <button
+                        type="button"
+                        class="btn btn-sm btn-outline rounded-full"
+                        data-copy="{{ feed_url }}"
+                    >
+                        Copy
+                    </button>
+                    <a class="btn btn-sm btn-outline rounded-full" href="{{ feed_url }}&download=1">
+                        Download .ics
+                    </a>
+                </span>
+            </label>
+
+            <dl class="mt-4 divide-y divide-base-300 text-sm">
+                <div class="grid gap-1 py-3 sm:grid-cols-[6rem_1fr] sm:gap-4">
+                    <dt class="text-base-content/55">Apple</dt>
+                    <dd class="min-w-0">
+                        <a class="link break-all" href="{{ webcal_url }}">{{ webcal_url }}</a>
+                    </dd>
+                </div>
+                <div class="grid gap-1 py-3 sm:grid-cols-[6rem_1fr] sm:gap-4">
+                    <dt class="text-base-content/55">Google</dt>
+                    <dd class="text-base-content/70">
+                        Other calendars → + → From URL → paste the feed URL above.
+                    </dd>
+                </div>
+            </dl>
+
+            <form
+                method="post"
+                action="/settings/token"
+                class="mt-2 flex flex-wrap items-center gap-2"
+            >
+                <button type="submit" class="btn btn-sm btn-outline rounded-full">
+                    Rotate link
+                </button>
+                <span class="text-xs text-base-content/50">Old subscribers stop updating.</span>
+            </form>
+        </section>
+
+        <section class="mt-8 border-t border-base-300 pt-6" x-data="{ confirm: false }">
+            <h2 class="font-display text-xl tracking-[-0.02em]">Delete my rotation</h2>
+            <p class="mt-1 text-sm leading-6 text-base-content/60">
+                Removes the loop, every override and the feed link. The calendar subscription stops
+                updating.
+            </p>
+            <button
+                type="button"
+                class="btn btn-sm btn-outline btn-error mt-3 rounded-full"
+                x-show="!confirm"
+                @click="confirm = true"
+            >
+                Delete rotation
+            </button>
+            <div x-show="confirm" x-cloak class="mt-3 flex flex-wrap items-center gap-2">
+                <form method="post" action="/settings/delete">
+                    <button type="submit" class="btn btn-sm btn-error rounded-full">
+                        Yes, delete everything
+                    </button>
+                </form>
+                <button
+                    type="button"
+                    class="btn btn-sm btn-ghost rounded-full"
+                    @click="confirm = false"
+                >
+                    Cancel
+                </button>
+            </div>
+        </section>
+    </div>
+{% endblock %}

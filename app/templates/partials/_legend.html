@@ -1,0 +1,12 @@
+<ul class="flex flex-wrap items-center gap-x-3 gap-y-1 text-[0.65rem] text-base-content/60">
+    {% for shift in types %}
+        <li class="inline-flex items-center gap-1.5">
+            <span class="size-1.5 rounded-full" style="background: {{ loop.index0|color }}"></span>
+            {{ shift.name }}
+        </li>
+    {% endfor %}
+    <li class="inline-flex items-center gap-1.5">
+        <span class="size-1.5 rounded-full bg-base-content/25"></span>
+        Off
+    </li>
+</ul>

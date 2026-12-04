@@ -36,11 +36,16 @@ them together and run `uv run pytest` before keeping a new set.
 
 ## Architecture
 
-- `app/main.py` owns app construction, middleware, static mounting, and `/health`.
+- `app/main.py` owns app construction, middleware, static mounting, `/health`, and the store
+  outage page.
 - `app/routes/` owns HTTP handling. Keep business logic in services when one appears.
-- `app/templates.py` owns the Jinja environment, globals, and `asset_version()`.
+- `app/schedule.py` is the pure resolver: shift types, loop + anchor, overrides, month grid,
+  stats, validation and presets. No I/O, no framework imports.
+- `app/store.py` owns every PocketBase call. `app/ics.py` builds the feed from the resolver.
+- `app/templates.py` owns the Jinja environment, globals, filters, and `asset_version()`.
 - `app/templates/base.html` owns the persistent shell and the HTMX partial branch.
 - Pages extend `base.html` and fill the `page` block.
+- Time enters through the `clock()` seam in `app/routes/pages.py`; tests replace it.
 
 ## Frontend contract
 
@@ -50,10 +55,27 @@ them together and run `uv run pytest` before keeping a new set.
 - Alpine holds transient UI state only (`$store.ui`: theme, modal helpers, toast helper).
 - Use daisyUI components and Tailwind utilities. Do not add custom component CSS.
 - Flat design: no `shadow-*` or `drop-shadow-*`.
+- Themes `light` and `dark` live in `app/static/main.css` (warm paper, one cyan accent). Shift
+  colours come from `--shift` plus a `color-mix` tint class; never use `dark:` variants for them,
+  because the app switches with `data-theme`.
 - Use `show-toast`, `closeModal`, and `delayed-redirect` events for server-to-UI feedback.
 - Every meaningful async interaction needs loading, error, and empty states.
 
 ## Database
 
-No data layer is wired yet. Add PocketBase or another store only when the first real feature
-needs it; keep data access behind repositories/services.
+PocketBase, reached only through `app/store.py` with stdlib `urllib` and a cached superuser
+token (`POCKETBASE_URL`, `POCKETBASE_IDENTITY`, `POCKETBASE_PASSWORD` in `.env`). Collections
+are locked to superusers, so the public API returns 403; never loosen their rules to make a
+query work.
+
+- `schedule`: one record per user — `user_id` (unique), `anchor_date`, `timezone`, `types` and
+  `cycle` (JSON), `ics_token`, `updated_at`.
+- `day_override`: one record per date — `user_id` + `date` (unique together), `kind`, `label`,
+  `start`, `end_time`.
+
+`user_id` is `"local"` in v1 but exists on every row so auth needs no schema change. Tests
+replace the store functions with the in-memory fake in `tests/conftest.py`; tests never touch
+the network.
+
+Cloudflare fronts the instance and blocks the default `Python-urllib` User-Agent with a 403
+(error 1010), so `store._call` sends `Shifty/0.1.0` instead. Keep that header.

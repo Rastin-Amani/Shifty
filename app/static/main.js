@@ -22,7 +22,7 @@ function applyTheme(theme) {
     document.documentElement.dataset.theme = theme;
     document
         .querySelector('meta[name="theme-color"]')
-        ?.setAttribute('content', theme === 'dark' ? '#1d232a' : '#ffffff');
+        ?.setAttribute('content', theme === 'dark' ? '#0f0d0c' : '#fafaf9');
 }
 
 /* Client UI state only. The server stays authoritative for data. */
@@ -57,6 +57,95 @@ Alpine.store('ui', {
     },
 });
 
+/* The setup/settings builder. Form state only; the server validates on save. */
+window.shiftBuilder = function (config) {
+    const presets = config.presets || {};
+    const colors = config.colors || [];
+
+    return {
+        anchor: config.anchor || '',
+        timezone: config.timezone || '',
+        types: (config.types || []).map((type, index) => ({ key: index, ...type })),
+        days: (config.cycle || []).map((value, index) => ({
+            key: 1000 + index,
+            type: value === null || value === undefined ? 'off' : String(value),
+        })),
+        nextKey: 10000,
+
+        init() {
+            if (this.timezone) return;
+            try {
+                this.timezone = Intl.DateTimeFormat().resolvedOptions().timeZone || '';
+            } catch {
+                this.timezone = '';
+            }
+        },
+
+        get payload() {
+            return JSON.stringify({
+                types: this.types.map(({ name, start, end }) => ({ name, start, end })),
+                cycle: this.days.map((day) => (day.type === 'off' ? null : Number(day.type))),
+            });
+        },
+
+        usePreset(key) {
+            const preset = presets[key];
+            if (!preset) return;
+            this.types = preset.types.map((type) => ({ key: this.nextKey++, ...type }));
+            this.days = preset.cycle.map((value) => ({
+                key: this.nextKey++,
+                type: value === null ? 'off' : String(value),
+            }));
+        },
+
+        custom() {
+            if (this.types.length === 0) {
+                this.types = [{ key: this.nextKey++, name: 'Day', start: '09:00', end: '17:00' }];
+            }
+            if (this.days.length === 0) this.days = [{ key: this.nextKey++, type: '0' }];
+        },
+
+        addType() {
+            this.types.push({ key: this.nextKey++, name: 'Day', start: '09:00', end: '17:00' });
+        },
+
+        removeType(index) {
+            this.types.splice(index, 1);
+            this.days.forEach((day) => {
+                if (day.type === 'off') return;
+                const value = Number(day.type);
+                if (value === index) day.type = 'off';
+                else if (value > index) day.type = String(value - 1);
+            });
+        },
+
+        addDay() {
+            this.days.push({ key: this.nextKey++, type: this.types.length ? '0' : 'off' });
+        },
+
+        removeDay(index) {
+            this.days.splice(index, 1);
+        },
+
+        colorFor(value) {
+            if (value === 'off' || !colors.length) return '';
+            return `--shift: ${colors[Number(value) % colors.length]}`;
+        },
+
+        dateLabel(index) {
+            if (!/^\d{4}-\d{2}-\d{2}$/.test(this.anchor)) return `Day ${index + 1}`;
+            const base = new Date(`${this.anchor}T00:00:00Z`);
+            base.setUTCDate(base.getUTCDate() + index);
+            return base.toLocaleDateString('en-GB', {
+                weekday: 'short',
+                day: 'numeric',
+                month: 'short',
+                timeZone: 'UTC',
+            });
+        },
+    };
+};
+
 Alpine.start();
 
 /* ── Toasts ─────────────────────────────────────────────────────────────── */
@@ -90,6 +179,18 @@ document.addEventListener('show-toast', (event) => {
         toast.classList.add('opacity-0', 'translate-x-8');
         setTimeout(() => toast.remove(), 300);
     }, 4200);
+});
+
+/* ── Copy the feed URL ──────────────────────────────────────────────────── */
+document.addEventListener('click', async (event) => {
+    const target = event.target instanceof Element ? event.target.closest('[data-copy]') : null;
+    if (!target) return;
+    try {
+        await navigator.clipboard.writeText(target.dataset.copy || '');
+        Alpine.store('ui').notify('Feed URL copied.', 'success');
+    } catch {
+        Alpine.store('ui').notify('Copy failed — select the URL and copy it.', 'error');
+    }
 });
 
 /* ── Delayed redirect after an action's toast has been read ─────────────── */

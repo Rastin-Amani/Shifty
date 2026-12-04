@@ -1,0 +1,86 @@
+<section
+    id="day-panel"
+    class="rounded-box border border-base-300 bg-base-100 p-4 sm:p-5"
+    aria-labelledby="day-title"
+>
+    <p class="font-mono text-[0.65rem] uppercase tracking-[0.12em] text-base-content/45">
+        {{ panel.day|day_label }}
+    </p>
+    <h2 id="day-title" class="sr-only">Shift for {{ panel.day|day_label }}</h2>
+
+    <div aria-live="polite">
+        {% if panel.work %}
+            <p class="mt-2 flex items-center gap-2 font-display text-xl tracking-[-0.01em]">
+                <span
+                    class="size-2 shrink-0 rounded-full"
+                    style="background: {{ panel.color }}"
+                ></span>
+                {{ panel.work.label }}
+            </p>
+            <p class="mt-1 text-sm text-base-content/65">
+                {{ panel.work.start|clock }}–{{ panel.work.end|clock }} ·
+                {{ panel.work.hours|hours }}{% if panel.work.end.date() != panel.day %}
+                    · ends next day
+                {% endif %}
+            </p>
+        {% else %}
+            <p class="mt-2 font-display text-xl tracking-[-0.01em]">Off.</p>
+            {% if panel.next %}
+                <p class="mt-1 text-sm leading-6 text-base-content/65">
+                    Next: {{ panel.next.start|day_label }} · {{ panel.next.label }}
+                    {{ panel.next.start|clock }}–{{ panel.next.end|clock }}.
+                </p>
+            {% endif %}
+        {% endif %}
+    </div>
+
+    {% if panel.is_overridden %}
+        <p
+            class="mt-3 inline-flex items-center gap-1.5 rounded-full border border-base-300 px-2.5 py-1 text-[0.7rem] text-base-content/60"
+        >
+            Changed from the loop
+        </p>
+    {% endif %}
+    {% if error %}
+        <p class="mt-3 text-sm text-error" role="alert">{{ error }}</p>
+    {% endif %}
+
+    <form
+        class="mt-4 space-y-2"
+        hx-post="/day/{{ panel.day.isoformat() }}"
+        hx-target="#day-panel"
+        hx-swap="outerHTML"
+    >
+        <label class="block">
+            <span class="mb-1 block text-[0.7rem] text-base-content/55">Change this day</span>
+            <select name="type" class="select w-full" required>
+                <option value="" {% if panel.selected is none %}selected{% endif %} disabled>
+                    Choose a shift…
+                </option>
+                {% for shift in panel.types %}
+                    <option
+                        value="{{ loop.index0 }}"
+                        {% if panel.selected == loop.index0|string %}selected{% endif %}
+                    >
+                        {{ shift.name }} · {{ shift.start|clock }}–{{ shift.end|clock }}
+                    </option>
+                {% endfor %}
+                <option value="off" {% if panel.selected == 'off' %}selected{% endif %}>Off</option>
+            </select>
+        </label>
+        <div class="flex flex-wrap gap-2">
+            <button type="submit" class="btn btn-sm btn-primary rounded-full">Save</button>
+            {% if panel.is_overridden %}
+                <button
+                    type="button"
+                    class="btn btn-sm btn-ghost rounded-full"
+                    hx-post="/day/{{ panel.day.isoformat() }}/clear"
+                    hx-target="#day-panel"
+                    hx-swap="outerHTML"
+                >
+                    Use the loop
+                </button>
+            {% endif %}
+        </div>
+    </form>
+</section>

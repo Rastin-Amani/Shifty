@@ -1,0 +1,187 @@
+<form
+    method="post"
+    action="{{ action }}"
+    class="mt-6 space-y-7"
+    x-data="shiftBuilder({{ config|tojson }})"
+>
+    <input type="hidden" name="builder" :value="payload" />
+
+    <section aria-labelledby="preset-title">
+        <h2
+            id="preset-title"
+            class="font-mono text-[0.65rem] uppercase tracking-[0.12em] text-base-content/45"
+        >
+            Start from a pattern
+        </h2>
+        <div class="mt-2 flex flex-wrap gap-2">
+            {% for key, preset in config.presets.items() %}
+                <button
+                    type="button"
+                    class="btn btn-sm rounded-full border-base-300"
+                    @click="usePreset('{{ key }}')"
+                >
+                    {{ preset.label }}
+                </button>
+            {% endfor %}
+            <button type="button" class="btn btn-sm btn-ghost rounded-full" @click="custom()">
+                Custom
+            </button>
+        </div>
+    </section>
+
+    <section class="grid gap-4 sm:grid-cols-2" aria-label="Dates and timezone">
+        <label class="block">
+            <span class="mb-1 block text-sm font-medium">Day 1 begins</span>
+            <input
+                type="date"
+                name="anchor"
+                required
+                class="input w-full"
+                x-model="anchor"
+                aria-describedby="anchor-hint"
+            />
+            <span id="anchor-hint" class="mt-1 block text-xs text-base-content/55">
+                The first day of the loop.
+            </span>
+        </label>
+        <label class="block">
+            <span class="mb-1 block text-sm font-medium">Timezone</span>
+            <input
+                type="text"
+                name="timezone"
+                required
+                class="input w-full"
+                list="timezones"
+                placeholder="Europe/Berlin"
+                x-model="timezone"
+                data-tz-input
+            />
+        </label>
+    </section>
+
+    <section aria-labelledby="types-title">
+        <div class="flex items-center justify-between gap-2">
+            <h2 id="types-title" class="font-display text-lg tracking-[-0.01em]">Shifts</h2>
+            <button type="button" class="btn btn-ghost btn-xs rounded-full" @click="addType()">
+                + Add shift
+            </button>
+        </div>
+
+        <div class="mt-2 space-y-2">
+            <template x-for="(shift, index) in types" :key="shift.key">
+                <div
+                    class="flex flex-wrap items-end gap-2 rounded-field border border-base-300 p-2"
+                >
+                    <label class="min-w-32 flex-1">
+                        <span class="mb-1 block text-[0.65rem] text-base-content/50">Name</span>
+                        <input
+                            class="input input-sm w-full"
+                            maxlength="24"
+                            required
+                            x-model="shift.name"
+                        />
+                    </label>
+                    <label>
+                        <span class="mb-1 block text-[0.65rem] text-base-content/50">Start</span>
+                        <input
+                            type="time"
+                            class="input input-sm w-32"
+                            required
+                            x-model="shift.start"
+                        />
+                    </label>
+                    <label>
+                        <span class="mb-1 block text-[0.65rem] text-base-content/50">End</span>
+                        <input
+                            type="time"
+                            class="input input-sm w-32"
+                            required
+                            x-model="shift.end"
+                        />
+                    </label>
+                    <button
+                        type="button"
+                        class="btn btn-ghost btn-sm rounded-full"
+                        @click="removeType(index)"
+                        aria-label="Remove shift"
+                    >
+                        Remove
+                    </button>
+                </div>
+            </template>
+            <p x-show="types.length === 0" class="text-sm text-base-content/55">
+                No shift types yet. Add one, or use dates only.
+            </p>
+        </div>
+        <p class="mt-2 text-xs text-base-content/50">
+            An end earlier than the start runs overnight.
+        </p>
+    </section>
+
+    <section aria-labelledby="loop-title">
+        <div class="flex items-center justify-between gap-2">
+            <h2 id="loop-title" class="font-display text-lg tracking-[-0.01em]">Loop</h2>
+            <button type="button" class="btn btn-ghost btn-xs rounded-full" @click="addDay()">
+                + Add day
+            </button>
+        </div>
+
+        <div class="mt-2 flex gap-2 overflow-x-auto pb-2">
+            <template x-for="(slot, index) in days" :key="slot.key">
+                <div
+                    class="w-28 shrink-0 rounded-field border border-base-300 p-2 bg-[color-mix(in_oklab,var(--shift)_14%,transparent)]"
+                    :style="colorFor(slot.type)"
+                >
+                    <p
+                        class="text-[0.6rem] uppercase tracking-[0.08em] text-base-content/55"
+                        x-text="dateLabel(index)"
+                    ></p>
+                    <select class="select select-sm mt-1 w-full" x-model="slot.type">
+                        <template x-for="(shift, typeIndex) in types" :key="shift.key">
+                            <option :value="String(typeIndex)" x-text="shift.name"></option>
+                        </template>
+                        <option value="off">Off</option>
+                    </select>
+                    <button
+                        type="button"
+                        class="btn btn-ghost btn-xs mt-1 w-full rounded-full"
+                        @click="removeDay(index)"
+                        aria-label="Remove loop day"
+                    >
+                        Remove
+                    </button>
+                </div>
+            </template>
+        </div>
+
+        <p x-show="days.length === 0" class="text-sm text-base-content/55">
+            Dates only — no repeating loop. Add individual days from the day panel.
+        </p>
+        <button type="button" class="btn btn-link btn-xs px-0" @click="days = []">
+            I don't have a repeating pattern
+        </button>
+    </section>
+
+    <div class="flex items-center justify-end gap-2 border-t border-base-300 pt-4">
+        <button type="submit" class="btn btn-primary rounded-full">{{ submit_label }}</button>
+    </div>
+</form>
+
+<datalist id="timezones">
+    <option value="UTC"></option>
+    <option value="Asia/Yerevan"></option>
+    <option value="Europe/Berlin"></option>
+    <option value="Europe/London"></option>
+    <option value="Europe/Lisbon"></option>
+    <option value="America/New_York"></option>
+    <option value="America/Chicago"></option>
+    <option value="America/Denver"></option>
+    <option value="America/Los_Angeles"></option>
+    <option value="America/Sao_Paulo"></option>
+    <option value="Asia/Dubai"></option>
+    <option value="Asia/Kolkata"></option>
+    <option value="Asia/Singapore"></option>
+    <option value="Asia/Tokyo"></option>
+    <option value="Australia/Sydney"></option>
+    <option value="Pacific/Auckland"></option>
+</datalist>
