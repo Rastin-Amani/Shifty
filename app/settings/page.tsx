@@ -15,7 +15,7 @@ import { StoreError } from '@/lib/store';
 export const metadata: Metadata = { title: 'Settings' };
 export const instant = false;
 
-const VERSION = process.env.APP_VERSION ?? '0.3.0';
+const VERSION = process.env.APP_VERSION ?? '0.4.0';
 const ENV = process.env.ENV ?? 'dev';
 
 async function baseUrl(): Promise<string> {
