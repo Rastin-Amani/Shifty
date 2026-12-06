@@ -7,16 +7,9 @@
     "trailingComma": "es5",
     "bracketSpacing": true,
     "arrowParens": "always",
-    "htmlWhitespaceSensitivity": "ignore",
     "proseWrap": "preserve",
     "endOfLine": "lf",
-    "plugins": ["prettier-plugin-jinja-template"],
-    "overrides": [
-        {
-            "files": ["*.html", "*.jinja", "*.j2"],
-            "options": {
-                "parser": "jinja-template"
-            }
-        }
-    ]
+    "plugins": ["prettier-plugin-tailwindcss"],
+    "tailwindStylesheet": "./app/globals.css",
+    "tailwindFunctions": ["cn"]
 }

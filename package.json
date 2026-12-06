@@ -1,28 +1,37 @@
 {
     "name": "shifty",
-    "version": "0.1.0",
+    "version": "0.3.0",
     "private": true,
-    "description": "Shifty frontend assets (Tailwind CSS + daisyUI, HTMX, Alpine.js)",
     "type": "module",
+    "description": "Answers what shift you work on any date, and publishes it as one .ics feed.",
     "engines": {
         "node": ">=24"
     },
     "scripts": {
-        "dev": "vite build --watch",
-        "build": "vite build",
-        "format": "prettier --write \"app/templates/**/*.html\" \"app/static/main.*\" \"*.{js,json,md}\""
+        "dev": "next dev",
+        "build": "next build",
+        "start": "next start",
+        "test": "node --test \"lib/*.test.ts\"",
+        "typecheck": "tsc --noEmit",
+        "format": "prettier --write \"app/**/*.{ts,tsx,css}\" \"components/**/*.tsx\" \"lib/**/*.ts\" \"*.{ts,mjs,json,md}\""
     },
     "dependencies": {
-        "alpinejs": "^3.15.12",
-        "htmx.org": "^2.0.10"
+        "class-variance-authority": "^0.7.1",
+        "lucide-react": "^1.87.0",
+        "next": "^16.5.0",
+        "radix-ui": "^1.8.2",
+        "react": "^19.2.0",
+        "react-day-picker": "^10.0.2",
+        "react-dom": "^19.2.0"
     },
     "devDependencies": {
-        "@tailwindcss/vite": "^4.3.0",
-        "daisyui": "^5.5.20",
+        "@tailwindcss/postcss": "^4.3.0",
+        "@types/node": "^24.10.1",
+        "@types/react": "^19.2.7",
+        "@types/react-dom": "^19.2.3",
         "prettier": "^3.8.3",
-        "prettier-plugin-jinja-template": "^2.2.0",
         "prettier-plugin-tailwindcss": "^0.8.0",
         "tailwindcss": "^4.3.0",
-        "vite": "^8.0.13"
+        "typescript": "^5.9.3"
     }
 }
