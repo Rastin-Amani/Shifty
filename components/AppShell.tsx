@@ -47,10 +47,10 @@ export function AppShell({ children }: { children: ReactNode }) {
     const bare = pathname === '/setup';
 
     return (
-        <div className={bare ? 'min-h-dvh' : 'min-h-dvh pb-24'}>
-            <header className="sticky top-0 z-30 border-b border-ink/25 bg-paper">
-                <div className="mx-auto flex h-14 max-w-2xl items-center justify-between gap-3 px-4">
-                    <Link href="/" className="text-xl" aria-label="Shifty, today">
+        <div className={bare ? 'min-h-dvh' : 'min-h-dvh pb-28'}>
+            <header className="sticky top-0 z-30 border-b border-rule-2 bg-paper">
+                <div className="mx-auto flex h-16 max-w-2xl items-center justify-between gap-3 px-4">
+                    <Link href="/" className="text-base" aria-label="Shifty, today">
                         <Logo />
                     </Link>
                     <ThemeToggle />
@@ -60,11 +60,8 @@ export function AppShell({ children }: { children: ReactNode }) {
             <main>{children}</main>
 
             {bare ? null : (
-                <nav
-                    aria-label="Sections"
-                    className="fixed inset-x-0 bottom-0 z-30 border-t border-ink/25 bg-paper pb-[env(safe-area-inset-bottom)]"
-                >
-                    <ul className="mx-auto grid max-w-2xl grid-cols-3 gap-1 px-3 py-1.5">
+                <nav aria-label="Sections" className="nav-shell">
+                    <ul className="nav-bar">
                         {NAV.map((item) => {
                             const active =
                                 item.href === '/'
