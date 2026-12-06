@@ -154,6 +154,22 @@ touch the network; `lib/store.ts` is the only module allowed to call PocketBase.
 Cloudflare fronts the instance and blocks unknown bots (403, error 1010), so `lib/store.ts` sends
 `User-Agent: Shifty/<version>`. Keep that header.
 
+## Deployment
+
+- Production runs on Dokploy at `dock.rastin.cloud`, project *Shifty* → environment
+  *production*: the *App* service builds `Rastin-Amani/Shifty` branch `main` with the root
+  `Dockerfile` (standalone image, port 3000, `/health` healthcheck), and the *Database* compose
+  runs PocketBase (`adrianmusante/pocketbase`, port 8090, `pocketbase-data` volume). The app is
+  at `https://shifty.rastin.cloud`; PocketBase is at `https://dbshifty.rastin.cloud`.
+- App env and build args both carry `POCKETBASE_URL`, `POCKETBASE_IDENTITY`,
+  `POCKETBASE_PASSWORD`, `APP_VERSION` and `ENV=production`. The build args matter: Today and
+  Month prerender against PocketBase during `next build`. The compose env holds
+  `ADMIN_EMAIL`/`ADMIN_PASSWORD`. Change either in the Dokploy UI (environment + build time
+  arguments) and redeploy; saved env only reaches a new container.
+- The App deploys on **tag** (`v*`), so a shipped change needs a commit push and a tag; a manual
+  deploy in Dokploy also works. The PocketBase compose has no git source and only changes on a
+  manual compose deploy.
+
 ## Notes
 
 - `devIndicators: false` hides the idle badge only: compile and runtime errors still open the
