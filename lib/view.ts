@@ -118,6 +118,8 @@ export type DayView = {
     isOverridden: boolean;
     index: number | null;
     color: string | null;
+    /** The saved day a type cannot describe, opened in the custom editor. */
+    custom: { label: string; start: string; end: string } | null;
 };
 
 export function dayView(
@@ -131,16 +133,29 @@ export function dayView(
         ? null
         : nextShift(zonedToUtc(addDays(day, 1), '00:00', rotation.timezone), rotation, overrides);
     const index = shiftIndex(day, rotation, overrides, work);
+    const override = overrides[day];
+    const type = index === null ? undefined : rotation.types[index];
+    /* A saved day whose name or times no longer match the type (or that had
+       custom times all along, like 14:00–22:00) reopens in the custom editor
+       instead of showing a type it would overwrite on save. */
+    const custom =
+        override?.kind === 'shift' &&
+        override.start &&
+        override.end &&
+        (!type || override.start !== type.start || override.end !== type.end)
+            ? { label: override.label ?? '', start: override.start, end: override.end }
+            : null;
     return {
         day,
         work,
         next: following,
         hours: work ? shiftHours(work) : 0,
-        selected: work === null ? 'off' : index === null ? '' : String(index),
+        selected: work === null ? 'off' : custom ? 'custom' : index === null ? '' : String(index),
         types: rotation.types,
         isOverridden: day in overrides,
         index,
         color: shiftColor(index),
+        custom,
     };
 }
 

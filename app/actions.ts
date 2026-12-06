@@ -10,7 +10,7 @@ import { revalidatePath, updateTag } from 'next/cache';
 import { redirect } from 'next/navigation';
 
 import { parseIsoDate, todayIn } from '@/lib/dates';
-import { ScheduleError, rotationFromInput, type Override } from '@/lib/schedule';
+import { ScheduleError, makeType, rotationFromInput, type Override } from '@/lib/schedule';
 import {
     StoreError,
     clearOverride,
@@ -90,6 +90,36 @@ export async function setDayOverride(day: string, value: string): Promise<FormSt
             override = { kind: 'shift', label: shift.name, start: shift.start, end: shift.end };
         }
         await setOverride(existing, target, override);
+    } catch (error) {
+        return messageOf(error);
+    }
+    updateTag('shifty');
+    revalidatePath('/');
+    return {};
+}
+
+/** A one-off day with its own name and times, saved on its actual date. */
+export async function setCustomDay(
+    day: string,
+    label: string,
+    start: string,
+    end: string
+): Promise<FormState> {
+    try {
+        const target = parseIsoDate(day);
+        const shift = makeType(label, start, end);
+        const [stored, existing] = await Promise.all([loadSchedule(), overrideRecord(target)]);
+        if (!stored) return { error: 'There is no rotation yet.' };
+        const today = todayIn(stored.rotation.timezone);
+        if (Math.abs(Date.parse(target) - Date.parse(today)) / 86_400_000 > 3 * 365) {
+            return { error: 'Days more than three years away cannot be changed here.' };
+        }
+        await setOverride(existing, target, {
+            kind: 'shift',
+            label: shift.name,
+            start: shift.start,
+            end: shift.end,
+        });
     } catch (error) {
         return messageOf(error);
     }
