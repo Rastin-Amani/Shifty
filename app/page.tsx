@@ -10,7 +10,7 @@ import { QueryToasts } from '@/components/QueryToasts';
 import { Button } from '@/components/ui/button';
 import { Countdown } from '@/components/Countdown';
 import { loadShifty } from '@/lib/data';
-import { addDays, dayLabel, longDate, todayIn, timeRange } from '@/lib/dates';
+import { addDays, dayLabel, hoursLabel, longDate, todayIn, timeRange } from '@/lib/dates';
 import { SHIFT_COLORS } from '@/lib/schedule';
 import { StoreError } from '@/lib/store';
 import { cellFor, hero } from '@/lib/view';
@@ -19,6 +19,10 @@ import { cellFor, hero } from '@/lib/view';
 export const metadata: Metadata = { title: { absolute: 'Today | Shifty' } };
 // The URL only opens a sheet or a month, both rendered in the browser.
 export const instant = false;
+
+function shiftVar(index: number): string {
+    return `var(--shift-${(index % SHIFT_COLORS.length) + 1})`;
+}
 
 export default async function TodayPage() {
     let data;
@@ -32,92 +36,134 @@ export default async function TodayPage() {
 
     const { rotation, overrides, now, today } = data;
     const board = hero(rotation, overrides, now);
-    const working = board.kind === 'on' || board.kind === 'later';
     const nextDays = Array.from({ length: 6 }, (_, index) =>
         cellFor(addDays(today, index + 1), rotation, overrides, today)
     );
+    const scale = 'display text-[clamp(2.5rem,8vw,3.25rem)] leading-[1.08]';
 
     return (
-        <div className="mx-auto w-full max-w-2xl px-4 pt-5 pb-6">
+        <div className="mx-auto w-full max-w-2xl px-4 pt-8 pb-10">
             <Suspense fallback={null}>
                 <QueryToasts flags={{ welcome: { message: 'Rota saved. Today is ready.' } }} />
             </Suspense>
 
-            <p className="text-[0.9375rem] text-muted-ink">{longDate(today)}</p>
+            <p className="eyebrow">{longDate(today)}</p>
 
             {board.kind === 'empty' ? (
                 <>
-                    <h1 className="display mt-2 text-[3.5rem]">No shifts yet</h1>
-                    <p className="mt-2 text-[0.9375rem] leading-relaxed text-muted-ink">
-                        Build a loop once, or add single days as you go.
+                    <h1 className={`${scale} mt-3`}>
+                        Nothing on the <span className="hl">rota</span> yet.
+                    </h1>
+                    <p className="mt-4 max-w-md text-sm leading-relaxed text-muted-ink">
+                        Build a loop once, or add single days as you go. Shifty answers every date
+                        after that.
                     </p>
-                    <Button asChild className="mt-4">
+                    <Button asChild className="mt-6">
                         <Link href="/settings">Set up the rota</Link>
                     </Button>
                 </>
             ) : (
-                <section
-                    className={`${working ? 'sheet-fluoro' : 'sheet'} mt-3 p-4`}
-                    aria-labelledby="today-title"
-                >
-                    <div className="flex items-start justify-between gap-3">
-                        <p className="text-[0.8125rem]">Today</p>
-                        <QueryLink
-                            href={`/?date=${today}`}
-                            className="-my-3 inline-block py-3 text-[0.8125rem] underline underline-offset-4"
-                            scroll={false}
-                        >
-                            Edit day
-                        </QueryLink>
-                    </div>
-
-                    <h1 id="today-title" className="display mt-1 text-[3.5rem] sm:text-[4.5rem]">
-                        {board.work ? board.work.label : 'Off'}
+                <>
+                    <h1 className={`${scale} mt-3`}>
+                        {board.work ? (
+                            <>
+                                You&apos;re on <span className="hl">{board.work.label}</span>.
+                            </>
+                        ) : (
+                            <>
+                                You&apos;re <span className="hl">off</span> today.
+                            </>
+                        )}
                     </h1>
+                    <p className="mt-3 max-w-md text-sm leading-relaxed text-muted-ink">
+                        {board.kind === 'on'
+                            ? 'The shift is running now.'
+                            : board.kind === 'later'
+                              ? 'Today’s shift has not started yet.'
+                              : 'No shift on today’s date.'}
+                    </p>
 
-                    {board.work ? (
-                        <>
-                            <p className="figures mt-2 text-[1.75rem]">
-                                {timeRange(board.work.start, board.work.end, rotation.timezone)}
+                    <section className="sheet-float mt-6 p-5 sm:p-6" aria-labelledby="today-title">
+                        <div className="flex items-center justify-between gap-3">
+                            <p id="today-title" className="eyebrow">
+                                {board.work ? 'Today’s shift' : 'Today'}
                             </p>
-                            <p className="mt-2 text-[0.9375rem]">
-                                {board.kind === 'on' ? (
-                                    <Countdown target={board.work.end} prefix="Ends in" now={now} />
-                                ) : (
-                                    <Countdown
-                                        target={board.work.start}
-                                        prefix="Starts in"
-                                        now={now}
+                            <QueryLink
+                                href={`/?date=${today}`}
+                                scroll={false}
+                                className="-my-2 inline-block py-2 text-xs font-medium text-muted-ink underline decoration-1 underline-offset-4 hover:text-ink"
+                            >
+                                Edit day
+                            </QueryLink>
+                        </div>
+
+                        {board.work ? (
+                            <div className="mt-4">
+                                <div className="flex items-stretch gap-3">
+                                    <span
+                                        className="w-1 shrink-0 rounded-full"
+                                        style={{
+                                            background: board.color ?? 'var(--shift-1)',
+                                        }}
+                                        aria-hidden="true"
                                     />
+                                    <div className="min-w-0">
+                                        <p className="figures text-[1.75rem] leading-none sm:text-[2rem]">
+                                            {timeRange(
+                                                board.work.start,
+                                                board.work.end,
+                                                rotation.timezone
+                                            )}
+                                        </p>
+                                        <p className="mt-2 text-sm">
+                                            {board.kind === 'on' ? (
+                                                <Countdown
+                                                    target={board.work.end}
+                                                    prefix="Ends in"
+                                                    now={now}
+                                                />
+                                            ) : (
+                                                <Countdown
+                                                    target={board.work.start}
+                                                    prefix="Starts in"
+                                                    now={now}
+                                                />
+                                            )}
+                                        </p>
+                                    </div>
+                                </div>
+                                <p className="mt-4 border-t border-rule-2 pt-3 text-xs text-muted-ink">
+                                    {hoursLabel(board.hours)} on the clock
+                                </p>
+                            </div>
+                        ) : (
+                            <p className="mt-4 text-sm leading-relaxed">
+                                {board.next ? (
+                                    <>
+                                        Back{' '}
+                                        {dayLabel(todayIn(rotation.timezone, board.next.start))}:{' '}
+                                        <span className="font-medium">{board.next.label}</span>{' '}
+                                        <span className="figures text-muted-ink">
+                                            {timeRange(
+                                                board.next.start,
+                                                board.next.end,
+                                                rotation.timezone
+                                            )}
+                                        </span>
+                                        .
+                                    </>
+                                ) : (
+                                    <span className="text-muted-ink">Nothing scheduled ahead.</span>
                                 )}
                             </p>
-                        </>
-                    ) : (
-                        <p className="mt-2 text-[0.9375rem] leading-relaxed">
-                            {board.next ? (
-                                <>
-                                    Back {dayLabel(todayIn(rotation.timezone, board.next.start))}:{' '}
-                                    {board.next.label}{' '}
-                                    <span className="figures">
-                                        {timeRange(
-                                            board.next.start,
-                                            board.next.end,
-                                            rotation.timezone
-                                        )}
-                                    </span>
-                                    .
-                                </>
-                            ) : (
-                                'Nothing scheduled ahead.'
-                            )}
-                        </p>
-                    )}
-                </section>
+                        )}
+                    </section>
+                </>
             )}
 
-            <section className="mt-8" aria-labelledby="next-title">
+            <section className="mt-10" aria-labelledby="next-title">
                 <div className="flex items-baseline justify-between gap-3">
-                    <h2 id="next-title" className="display text-[1.75rem]">
+                    <h2 id="next-title" className="display text-2xl">
                         Next up
                     </h2>
                     <Button asChild variant="ghost" size="sm" className="px-0">
@@ -125,33 +171,32 @@ export default async function TodayPage() {
                     </Button>
                 </div>
 
-                <ol className="mt-2 border-t border-ink/30">
+                <ol className="sheet mt-3 px-4">
                     {nextDays.map((cell) => (
                         <li key={cell.day}>
                             <QueryLink
                                 href={`/?date=${cell.day}`}
                                 scroll={false}
-                                className="flex items-center gap-3 border-b border-ink/30 py-3"
+                                className="flex items-center gap-3 border-b border-rule-2 py-3.5 last:border-b-0"
                             >
-                                <span className="w-20 shrink-0 text-[0.8125rem] text-muted-ink">
+                                <span className="w-20 shrink-0 text-xs text-muted-ink">
                                     {dayLabel(cell.day)}
                                 </span>
                                 <span
-                                    className="h-8 w-1.5 shrink-0 border border-ink/30"
-                                    style={
-                                        cell.index !== null
-                                            ? {
-                                                  background: `var(--shift-${(cell.index % SHIFT_COLORS.length) + 1})`,
-                                              }
-                                            : undefined
-                                    }
+                                    className="h-7 w-1 shrink-0 rounded-full"
+                                    style={{
+                                        background:
+                                            cell.index !== null
+                                                ? shiftVar(cell.index)
+                                                : 'var(--rule)',
+                                    }}
                                     aria-hidden="true"
                                 />
                                 <span className="min-w-0 flex-1">
-                                    <span className="display block truncate text-[1.375rem]">
+                                    <span className="display block truncate text-lg">
                                         {cell.work ? cell.work.label : 'Off'}
                                     </span>
-                                    <span className="figures block text-[0.875rem] text-muted-ink">
+                                    <span className="figures block text-xs text-muted-ink">
                                         {cell.work
                                             ? timeRange(
                                                   cell.work.start,
@@ -163,10 +208,10 @@ export default async function TodayPage() {
                                 </span>
                                 <svg
                                     viewBox="0 0 24 24"
-                                    className="size-4 shrink-0 text-muted-ink"
+                                    className="size-4 shrink-0 text-ash"
                                     fill="none"
                                     stroke="currentColor"
-                                    strokeWidth="1.8"
+                                    strokeWidth="1.6"
                                     aria-hidden="true"
                                 >
                                     <path
