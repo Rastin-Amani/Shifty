@@ -4,10 +4,10 @@ import { cn } from '@/lib/utils';
 
 import { Slot } from './slot';
 
-/* The shadcn Button, dressed in the Paste-up control layer: copy-paper
-   secondary, fluorescent primary, hard ink offsets. `chip` is the compact
-   preset pill, which is a button too. The variant maps replace cva so the
-   button carries no variant library into every route. */
+/* The shadcn Button, dressed in the editorial control layer: hairline
+   secondary, one cyan primary, pill radii. `chip` is the compact preset pill,
+   which is a button too. The variant maps replace cva so the button carries no
+   variant library into every route. */
 
 const VARIANTS = {
     default: 'btn btn-primary',

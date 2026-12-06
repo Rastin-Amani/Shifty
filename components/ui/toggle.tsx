@@ -6,7 +6,7 @@ import { Toggle as TogglePrimitive } from 'radix-ui';
 
 import { cn } from '@/lib/utils';
 
-/* The shadcn Toggle, wearing the Paste-up chip. Pressed is ink on copy paper. */
+/* The shadcn Toggle, wearing the editorial chip. Pressed is soot on white. */
 
 const toggleVariants = cva('chip', {
     variants: {

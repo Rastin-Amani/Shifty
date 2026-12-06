@@ -3,7 +3,7 @@ import type { ReactNode } from 'react';
 
 import { AppShell } from '@/components/AppShell';
 
-import { body, display, numeric } from './fonts';
+import { body, display } from './fonts';
 import './globals.css';
 
 export const metadata: Metadata = {
@@ -18,8 +18,8 @@ export const metadata: Metadata = {
 
 export const viewport: Viewport = {
     themeColor: [
-        { media: '(prefers-color-scheme: light)', color: '#b98d63' },
-        { media: '(prefers-color-scheme: dark)', color: '#211f1d' },
+        { media: '(prefers-color-scheme: light)', color: '#fafaf9' },
+        { media: '(prefers-color-scheme: dark)', color: '#0c0a09' },
     ],
     viewportFit: 'cover',
     colorScheme: 'light dark',
@@ -46,7 +46,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
             lang="en-GB"
             dir="ltr"
             suppressHydrationWarning
-            className={`${display.variable} ${body.variable} ${numeric.variable}`}
+            className={`${display.variable} ${body.variable}`}
         >
             <head>
                 <script dangerouslySetInnerHTML={{ __html: themeScript }} />

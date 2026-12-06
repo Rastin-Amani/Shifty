@@ -6,8 +6,8 @@ import { DayPicker, getDefaultClassNames, type DayButton, type Locale } from 're
 
 import { cn } from '@/lib/utils';
 
-/* The shadcn Calendar, dressed in the Paste-up control layer: one flat paper
-   sheet, ink rules, the fluoro primary for the picked day. */
+/* The shadcn Calendar, dressed in the editorial control layer: one flat white
+   sheet, stone hairlines, the cyan primary for the picked day. */
 function Calendar({
     className,
     classNames,

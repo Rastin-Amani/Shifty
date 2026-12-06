@@ -43,10 +43,9 @@ function AlertDialogContent({
             <AlertDialogPrimitive.Content
                 data-slot="alert-dialog-content"
                 className={cn(
-                    'fixed top-1/2 left-1/2 z-[60] w-[calc(100%-2rem)] max-w-sm -translate-x-1/2 -translate-y-1/2 border border-ink bg-sheet p-5 outline-none',
+                    'fixed top-1/2 left-1/2 z-[60] w-[calc(100%-2rem)] max-w-sm -translate-x-1/2 -translate-y-1/2 rounded-2xl border border-rule-2 bg-sheet p-5 shadow-[var(--shadow-float)] outline-none',
                     className
                 )}
-                style={{ boxShadow: '6px 6px 0 var(--offset)' }}
                 {...props}
             />
         </AlertDialogPortal>
@@ -93,7 +92,7 @@ function AlertDialogDescription({
     return (
         <AlertDialogPrimitive.Description
             data-slot="alert-dialog-description"
-            className={cn('mt-2 block text-[0.9375rem] leading-relaxed', className)}
+            className={cn('mt-2 block text-sm leading-relaxed text-muted-ink', className)}
             {...props}
         />
     );

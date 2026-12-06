@@ -1,29 +1,21 @@
 import localFont from 'next/font/local';
 
-/* League Gothic — poster condensed (display), Newsreader — galley (body),
-   Doto — dot-matrix figures (times and dates). All three are free for
-   commercial use and picked from facetypes.xyz. */
+/* Inter Tight carries display and headings — the geometric-sans stand-in for
+   Roobert: weight 400 at large sizes, tight negative tracking. Inter carries
+   body, UI and figures. Both are variable and self-hosted (latin subset). */
 
 export const display = localFont({
-    src: './fonts/league-gothic.woff2',
-    weight: '400',
+    src: './fonts/inter-tight.woff2',
+    weight: '400 600',
     style: 'normal',
-    variable: '--font-league',
+    variable: '--font-display-face',
     display: 'swap',
 });
 
 export const body = localFont({
-    src: './fonts/newsreader.woff2',
-    weight: '400 500',
+    src: './fonts/inter.woff2',
+    weight: '400 600',
     style: 'normal',
-    variable: '--font-news',
-    display: 'swap',
-});
-
-export const numeric = localFont({
-    src: './fonts/doto.woff2',
-    weight: '500 900',
-    style: 'normal',
-    variable: '--font-doto',
+    variable: '--font-body-face',
     display: 'swap',
 });
