@@ -3,8 +3,9 @@
 import { useRouter } from 'next/navigation';
 import { useEffect, useRef, useState, useTransition } from 'react';
 
-import { clearDayOverride, setDayOverride } from '@/app/actions';
+import { clearDayOverride, setCustomDay, setDayOverride } from '@/app/actions';
 import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
 import { hoursLabel, isoDayIn, longDate, timeRange } from '@/lib/dates';
 import { SHIFT_COLORS } from '@/lib/schedule';
 import type { DayView } from '@/lib/view';
@@ -16,10 +17,12 @@ function shiftVar(index: number): string {
     return `var(--shift-${(index % SHIFT_COLORS.length) + 1})`;
 }
 
-function Overnight({ view, timezone }: { view: DayView; timezone: string }) {
+function Timing({ view, timezone }: { view: DayView; timezone: string }) {
     if (!view.work) return null;
-    if (isoDayIn(view.work.end, timezone) === view.day) return null;
-    return <span className="text-muted-ink"> (ends the next morning)</span>;
+    const starts = isoDayIn(view.work.start, timezone) !== view.day;
+    const ends = isoDayIn(view.work.end, timezone) !== view.day;
+    const note = starts ? 'starts the next day' : ends ? 'ends the next morning' : null;
+    return note ? <span className="text-muted-ink"> ({note})</span> : null;
 }
 
 export function DaySheet({
@@ -33,6 +36,9 @@ export function DaySheet({
 }) {
     const router = useRouter();
     const [selected, setSelected] = useState(view.selected);
+    const [custom, setCustom] = useState(
+        view.custom ?? { label: '', start: '09:00', end: '17:00' }
+    );
     const [error, setError] = useState<string | null>(null);
     const [pending, startTransition] = useTransition();
     const panelRef = useRef<HTMLDialogElement | null>(null);
@@ -49,8 +55,9 @@ export function DaySheet({
 
     useEffect(() => {
         setSelected(view.selected);
+        setCustom(view.custom ?? { label: '', start: '09:00', end: '17:00' });
         setError(null);
-    }, [view.selected, view.day]);
+    }, [view.selected, view.day, view.custom]);
 
     /* The sheet slides with the finger and closes past a third of a short
        throw, matching the platform sheets. Touch starts on the grab bar only,
@@ -162,13 +169,23 @@ export function DaySheet({
     function save() {
         setError(null);
         startTransition(async () => {
-            const result = await setDayOverride(view.day, selected);
+            const result =
+                selected === 'custom'
+                    ? await setCustomDay(view.day, custom.label, custom.start, custom.end)
+                    : await setDayOverride(view.day, selected);
             if (result.error) {
                 setError(result.error);
                 toast(result.error, 'error');
                 return;
             }
-            toast(selected === 'off' ? 'Marked as off.' : 'Shift updated.', 'success');
+            toast(
+                selected === 'off'
+                    ? 'Marked as off.'
+                    : selected === 'custom'
+                      ? 'Custom shift saved.'
+                      : 'Shift updated.',
+                'success'
+            );
             close();
             router.refresh();
         });
@@ -219,76 +236,76 @@ export function DaySheet({
                 className="-mx-4 -mt-3 mb-2 flex cursor-grab touch-none justify-center py-3 active:cursor-grabbing min-[40rem]:hidden"
                 aria-hidden="true"
             >
-                <div className="h-1 w-10 bg-ink/30" />
+                <div className="h-1 w-9 rounded-full bg-rule" />
             </div>
-            <h2 id="sheet-title" className="display text-[2.25rem]">
+
+            <p className="eyebrow">Day</p>
+            <h2 id="sheet-title" className="display mt-1 text-2xl">
                 {longDate(view.day)}
             </h2>
             <p id="sheet-description" className="sr-only">
                 The shift on this day and the controls to change it.
             </p>
 
-            <div className="mt-4 border-t border-ink/30 pt-4">
+            <div className="mt-5 border-t border-rule-2 pt-5">
                 {view.work ? (
                     <>
-                        <p className="display flex items-center gap-3 text-[2.5rem]">
+                        <div className="flex items-stretch gap-3">
                             <span
-                                className="h-7 w-2.5 shrink-0 border border-ink/40"
+                                className="w-1 shrink-0 rounded-full"
                                 style={{
                                     background:
-                                        view.index === null
-                                            ? 'var(--paper-2)'
-                                            : shiftVar(view.index),
+                                        view.index === null ? 'var(--rule)' : shiftVar(view.index),
                                 }}
                                 aria-hidden="true"
                             />
-                            {view.work.label}
-                        </p>
-                        <p className="figures mt-2 text-[1.625rem]">
-                            {timeRange(view.work.start, view.work.end, timezone)}
-                        </p>
-                        <p className="mt-1 text-[0.9375rem] text-muted-ink">
+                            <div className="min-w-0">
+                                <p className="display text-2xl">{view.work.label}</p>
+                                <p className="figures mt-1 text-xl text-muted-ink">
+                                    {timeRange(view.work.start, view.work.end, timezone)}
+                                </p>
+                            </div>
+                        </div>
+                        <p className="mt-3 text-sm text-muted-ink">
                             {hoursLabel(view.hours)}
-                            <Overnight view={view} timezone={timezone} />
+                            <Timing view={view} timezone={timezone} />
                         </p>
                     </>
                 ) : (
                     <>
-                        <p className="display text-[2.5rem]">Off</p>
+                        <p className="display text-2xl">Off</p>
                         {view.next ? (
-                            <p className="mt-2 text-[0.9375rem] leading-relaxed text-muted-ink">
+                            <p className="mt-2 text-sm leading-relaxed text-muted-ink">
                                 Next up: {view.next.label}{' '}
                                 <span className="figures">
                                     {timeRange(view.next.start, view.next.end, timezone)}
                                 </span>
                             </p>
                         ) : (
-                            <p className="mt-2 text-[0.9375rem] text-muted-ink">
-                                Nothing scheduled ahead.
-                            </p>
+                            <p className="mt-2 text-sm text-muted-ink">Nothing scheduled ahead.</p>
                         )}
                     </>
                 )}
             </div>
 
             {view.isOverridden ? (
-                <p className="mt-3 inline-block border border-ink/40 px-2 py-1 text-[0.8125rem]">
+                <p className="mt-4 inline-flex rounded-full bg-wash px-2.5 py-1 text-xs font-medium text-signal-deep">
                     Changed from the loop
                 </p>
             ) : null}
 
-            <fieldset className="mt-5">
-                <legend className="label">Change this day</legend>
-                <div className="mt-2 space-y-2">
+            <fieldset className="mt-6">
+                <legend className="eyebrow">Change this day</legend>
+                <div className="mt-3 space-y-2">
                     {view.types.map((type, index) => {
                         const active = selected === String(index);
                         return (
                             <label
                                 key={`${type.name}-${index}`}
-                                className={`flex min-h-14 cursor-pointer items-center gap-3 border px-3 py-2 ${
+                                className={`flex min-h-14 cursor-pointer items-center gap-3 rounded-lg border px-3 py-2.5 transition-colors ${
                                     active
-                                        ? 'border-ink bg-fluoro text-fluoro-ink'
-                                        : 'bg-paper-3 border-ink/30'
+                                        ? 'border-ink-2 bg-ink-2 text-sheet'
+                                        : 'border-rule-2 bg-sheet hover:bg-paper-2'
                                 }`}
                             >
                                 <input
@@ -300,26 +317,45 @@ export function DaySheet({
                                     className="sr-only"
                                 />
                                 <span
-                                    className="h-7 w-2 shrink-0 border border-ink/40"
+                                    className="h-6 w-1 shrink-0 rounded-full ring-1 ring-current/20"
                                     style={{ background: shiftVar(index) }}
                                     aria-hidden="true"
                                 />
                                 <span className="min-w-0 flex-1">
-                                    <span className="display block text-[1.375rem]">
-                                        {type.name}
-                                    </span>
-                                    <span className="figures block text-[0.8125rem]">
+                                    <span className="display block text-lg">{type.name}</span>
+                                    <span
+                                        className={`figures block text-xs ${
+                                            active ? 'text-sheet/70' : 'text-muted-ink'
+                                        }`}
+                                    >
                                         {type.start} to {type.end}
+                                        {type.nextDay ? ' (next day)' : ''}
                                     </span>
                                 </span>
+                                {active ? (
+                                    <svg
+                                        viewBox="0 0 24 24"
+                                        className="size-4 shrink-0"
+                                        fill="none"
+                                        stroke="currentColor"
+                                        strokeWidth="2"
+                                        aria-hidden="true"
+                                    >
+                                        <path
+                                            strokeLinecap="round"
+                                            strokeLinejoin="round"
+                                            d="m5 12.5 4.5 4.5L19 7"
+                                        />
+                                    </svg>
+                                ) : null}
                             </label>
                         );
                     })}
                     <label
-                        className={`flex min-h-14 cursor-pointer items-center gap-3 border px-3 py-2 ${
+                        className={`flex min-h-14 cursor-pointer items-center gap-3 rounded-lg border px-3 py-2.5 transition-colors ${
                             selected === 'off'
-                                ? 'border-ink bg-fluoro text-fluoro-ink'
-                                : 'bg-paper-3 border-ink/30'
+                                ? 'border-ink-2 bg-ink-2 text-sheet'
+                                : 'border-rule-2 bg-sheet hover:bg-paper-2'
                         }`}
                     >
                         <input
@@ -331,21 +367,130 @@ export function DaySheet({
                             className="sr-only"
                         />
                         <span
-                            className="h-7 w-2 shrink-0 border border-ink/40 bg-paper-2"
+                            className="h-6 w-1 shrink-0 rounded-full bg-rule ring-1 ring-current/20"
                             aria-hidden="true"
                         />
-                        <span className="display text-[1.375rem]">Off</span>
+                        <span className="display flex-1 text-lg">Off</span>
+                        {selected === 'off' ? (
+                            <svg
+                                viewBox="0 0 24 24"
+                                className="size-4 shrink-0"
+                                fill="none"
+                                stroke="currentColor"
+                                strokeWidth="2"
+                                aria-hidden="true"
+                            >
+                                <path
+                                    strokeLinecap="round"
+                                    strokeLinejoin="round"
+                                    d="m5 12.5 4.5 4.5L19 7"
+                                />
+                            </svg>
+                        ) : null}
                     </label>
+                    <label
+                        className={`flex min-h-14 cursor-pointer items-center gap-3 rounded-lg border px-3 py-2.5 transition-colors ${
+                            selected === 'custom'
+                                ? 'border-ink-2 bg-ink-2 text-sheet'
+                                : 'border-rule-2 bg-sheet hover:bg-paper-2'
+                        }`}
+                    >
+                        <input
+                            type="radio"
+                            name="day-shift"
+                            value="custom"
+                            checked={selected === 'custom'}
+                            onChange={() => setSelected('custom')}
+                            className="sr-only"
+                        />
+                        <span
+                            className="h-6 w-1 shrink-0 rounded-full bg-rule ring-1 ring-current/20"
+                            aria-hidden="true"
+                        />
+                        <span className="display flex-1 text-lg">Custom shift</span>
+                        {selected === 'custom' ? (
+                            <svg
+                                viewBox="0 0 24 24"
+                                className="size-4 shrink-0"
+                                fill="none"
+                                stroke="currentColor"
+                                strokeWidth="2"
+                                aria-hidden="true"
+                            >
+                                <path
+                                    strokeLinecap="round"
+                                    strokeLinejoin="round"
+                                    d="m5 12.5 4.5 4.5L19 7"
+                                />
+                            </svg>
+                        ) : null}
+                    </label>
+
+                    {selected === 'custom' ? (
+                        <div className="sheet-flat space-y-3 p-3">
+                            <div className="min-w-0">
+                                <label htmlFor="custom-name" className="label">
+                                    Name
+                                </label>
+                                <Input
+                                    id="custom-name"
+                                    className="field-sm mt-1"
+                                    maxLength={24}
+                                    placeholder="Cover"
+                                    value={custom.label}
+                                    onChange={(event) =>
+                                        setCustom((row) => ({ ...row, label: event.target.value }))
+                                    }
+                                />
+                            </div>
+                            <div className="grid grid-cols-2 gap-3">
+                                <div className="min-w-0">
+                                    <label htmlFor="custom-start" className="label">
+                                        Starts
+                                    </label>
+                                    <Input
+                                        id="custom-start"
+                                        type="time"
+                                        className="field-sm mt-1"
+                                        value={custom.start}
+                                        onChange={(event) =>
+                                            setCustom((row) => ({
+                                                ...row,
+                                                start: event.target.value,
+                                            }))
+                                        }
+                                    />
+                                </div>
+                                <div className="min-w-0">
+                                    <label htmlFor="custom-end" className="label">
+                                        Ends
+                                    </label>
+                                    <Input
+                                        id="custom-end"
+                                        type="time"
+                                        className="field-sm mt-1"
+                                        value={custom.end}
+                                        onChange={(event) =>
+                                            setCustom((row) => ({
+                                                ...row,
+                                                end: event.target.value,
+                                            }))
+                                        }
+                                    />
+                                </div>
+                            </div>
+                        </div>
+                    ) : null}
                 </div>
             </fieldset>
 
             {error ? (
-                <p className="mt-3 text-[0.9375rem]" role="alert">
+                <p className="mt-4 border-l-2 border-ink pl-3 text-sm" role="alert">
                     {error}
                 </p>
             ) : null}
 
-            <div className="mt-5 space-y-1">
+            <div className="mt-6 space-y-2">
                 <Button
                     type="button"
                     className="btn-block"
