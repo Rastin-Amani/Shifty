@@ -41,38 +41,38 @@ export function FeedCard({ feedUrl, webcalUrl }: { feedUrl: string; webcalUrl: s
     const download = `${feedUrl}${feedUrl.includes('?') ? '&' : '?'}download=1`;
 
     return (
-        <section id="calendar" className="mt-8" aria-labelledby="calendar-title">
-            <h2 id="calendar-title" className="display text-[1.75rem]">
-                Calendar link
+        <section id="calendar" className="mt-12" aria-labelledby="calendar-title">
+            <h2 id="calendar-title" className="display text-2xl">
+                Calendar <span className="hl">link</span>
             </h2>
-            <p className="mt-1 text-[0.9375rem] leading-relaxed text-muted-ink">
+            <p className="mt-2 text-sm leading-relaxed text-muted-ink">
                 Subscribe once. The feed follows every change and every saved day.
             </p>
 
-            <div className="sheet mt-3 p-3">
+            <div className="sheet mt-4 p-4">
                 <div>
                     <Label htmlFor="feed-url">Feed URL</Label>
                     <Input
                         id="feed-url"
-                        className="field-sm mt-1 font-mono text-[0.75rem]"
+                        className="field-sm mt-1 font-mono text-xs"
                         value={feedUrl}
                         readOnly
                         onFocus={(event) => event.currentTarget.select()}
                     />
                 </div>
-                <div className="mt-2 flex flex-wrap gap-2">
-                    <Button type="button" size="sm" onClick={() => copy(feedUrl)}>
+                <div className="mt-3 flex flex-wrap gap-2">
+                    <Button type="button" size="sm" variant="outline" onClick={() => copy(feedUrl)}>
                         Copy link
                     </Button>
-                    <Button asChild size="sm">
+                    <Button asChild size="sm" variant="ghost">
                         <a href={download}>Download .ics</a>
                     </Button>
                 </div>
-                <p className="mt-3 text-[0.8125rem] leading-relaxed text-muted-ink">
+                <p className="mt-4 text-xs leading-relaxed text-muted-ink">
                     iPhone: tap the webcal link below. Google Calendar: Other calendars, +, From
                     URL, paste the feed. Outlook: Add calendar, Subscribe from web.
                 </p>
-                <a className="link mt-2 block font-mono text-[0.75rem] break-all" href={webcalUrl}>
+                <a className="link mt-2 block font-mono text-xs break-all" href={webcalUrl}>
                     {webcalUrl}
                 </a>
             </div>
@@ -85,7 +85,7 @@ export function FeedCard({ feedUrl, webcalUrl }: { feedUrl: string; webcalUrl: s
                     confirmLabel="Replace the link"
                     action={rotateFeedToken}
                 />
-                <span className="text-[0.8125rem] text-muted-ink">Old subscribers go quiet.</span>
+                <span className="text-xs text-muted-ink">Old subscribers go quiet.</span>
             </div>
         </section>
     );
@@ -93,14 +93,14 @@ export function FeedCard({ feedUrl, webcalUrl }: { feedUrl: string; webcalUrl: s
 
 export function DeleteCard() {
     return (
-        <section className="mt-10 border-t border-ink/40 pt-6" aria-labelledby="delete-title">
-            <h2 id="delete-title" className="display text-[1.5rem]">
+        <section className="mt-12 border-t border-rule-2 pt-8" aria-labelledby="delete-title">
+            <h2 id="delete-title" className="display text-2xl">
                 Delete the rota
             </h2>
-            <p className="mt-1 text-[0.9375rem] leading-relaxed text-muted-ink">
+            <p className="mt-2 text-sm leading-relaxed text-muted-ink">
                 Removes the loop, every saved day and the calendar link.
             </p>
-            <div className="mt-3">
+            <div className="mt-4">
                 <Confirm
                     trigger="Delete everything"
                     title="Delete everything?"

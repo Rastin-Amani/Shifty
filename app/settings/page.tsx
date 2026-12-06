@@ -53,7 +53,7 @@ export default async function SettingsPage({
     const local = /^(localhost|127\.0\.0\.1|\[::1\])/.test(host) || host.endsWith('.localhost');
 
     return (
-        <div className="mx-auto w-full max-w-2xl px-4 pt-5 pb-6">
+        <div className="mx-auto w-full max-w-2xl px-4 pt-8 pb-10">
             {params.saved ? (
                 <ToastOnMount message="Saved. The calendar link is unchanged." />
             ) : null}
@@ -61,16 +61,19 @@ export default async function SettingsPage({
                 <ToastOnMount message="New link made. The old one stopped working." />
             ) : null}
 
-            <h1 className="display text-[3rem]">Settings</h1>
-            <p className="mt-1 text-[0.9375rem] leading-relaxed text-muted-ink">
+            <p className="eyebrow">Preferences</p>
+            <h1 className="display mt-2 text-[clamp(2.5rem,8vw,3.25rem)] leading-[1.08]">
+                Settings
+            </h1>
+            <p className="mt-3 max-w-md text-sm leading-relaxed text-muted-ink">
                 Change the loop, the shifts or the day it starts. Saved days keep their own times.
             </p>
 
-            <section className="mt-7" aria-labelledby="theme-title">
-                <h2 id="theme-title" className="display text-[1.5rem]">
+            <section className="mt-9" aria-labelledby="theme-title">
+                <h2 id="theme-title" className="display text-2xl">
                     Theme
                 </h2>
-                <div className="mt-2 max-w-sm">
+                <div className="mt-3 max-w-sm">
                     <ThemeChoice />
                 </div>
             </section>
@@ -89,7 +92,7 @@ export default async function SettingsPage({
             <FeedCard feedUrl={`${origin}${path}`} webcalUrl={`webcal://${host}${path}`} />
 
             {local ? (
-                <p className="mt-3 border border-ink/40 px-3 py-2 text-[0.8125rem] leading-relaxed">
+                <p className="mt-4 border-l-2 border-ink bg-paper-2 px-3 py-2 text-xs leading-relaxed">
                     This link points at {host}, so a phone cannot reach it. Set APP_URL in .env to
                     the address your phone opens, then reload.
                 </p>
@@ -97,9 +100,9 @@ export default async function SettingsPage({
 
             <DeleteCard />
 
-            <footer className="mt-10 border-t border-ink/40 pt-4 text-[0.8125rem] text-muted-ink">
+            <footer className="mt-12 border-t border-rule-2 pt-5 text-xs text-muted-ink">
                 <p>Shifty {VERSION}</p>
-                <p>{ENV}</p>
+                <p className="mt-0.5">{ENV}</p>
             </footer>
         </div>
     );
