@@ -16,7 +16,7 @@ npm run format     # prettier, including Tailwind class order
 
 - **Framework**: Next.js 16 App Router, React 19, TypeScript, Turbopack for dev and build
 - **UI**: shadcn/ui (Radix base, `radix-nova` preset) in `components/ui`, restyled through the
-  Paste-up layer; Sonner for toasts; Tailwind CSS 4
+  editorial layer in `app/globals.css`; Tailwind CSS 4; local toast queue (Sonner was removed)
 - **Data**: PocketBase, server-side only
 - **Rendering**: Cache Components (`cacheComponents`) and Partial Prefetching
   (`partialPrefetching`) in `next.config.ts`
@@ -29,7 +29,11 @@ npm run format     # prettier, including Tailwind class order
   returns `{ error }` instead of throwing on bad input.
 - `app/calendar.ics/route.ts` serves the feed (Node runtime; it uses `node:crypto`).
 - `lib/schedule.ts` is the pure resolver: shift types, loop + anchor, overrides, month grid, stats,
-  validation and presets. No I/O, no framework imports.
+  validation and presets. No I/O, no framework imports. A shift type's `nextDay` flag starts its
+  block on the day after its loop label, so a 00:00 night listed on the 3rd runs on the 4th; a
+  saved day that still matches its type keeps the flag. A day whose saved times differ from its
+  type opens in the day sheet's custom editor instead of a type; that editor uses a native
+  `<input type="time">` so Today still ships no Radix.
 - `lib/dates.ts` is the calendar seam: all day arithmetic at UTC midnight, instants resolved with
   `Intl` and a two-pass zone offset. Do not introduce a date library for this.
 - `lib/view.ts` turns a rotation into page data (hero, cells, day panel, month).
@@ -46,7 +50,7 @@ npm run format     # prettier, including Tailwind class order
   `AlertDialog`, `Select`, `ToggleGroup` and the date picker (`Popover` + `Calendar` on
   `react-day-picker`) are used; `Dialog` and `Sonner` were removed (the sheet is a native
   `<dialog>`, toasts are local), so do not reinstall them.
-  Their default classes are replaced with the Paste-up component layer, so the look lives in
+  Their default classes are replaced with the layer in `app/globals.css`, so the look lives in
   `app/globals.css`, not in the primitives.
 - `components/` holds the app islands: `AppShell` (top bar, bottom nav), `DaySheet` (a dialog
   dressed as a drag-to-dismiss bottom sheet),
@@ -108,22 +112,25 @@ npm run format     # prettier, including Tailwind class order
   track) and go to 16px font below 600px, because iOS zooms the page under that. The paired
   Starts/Ends times stack below `sm`; side by side they read as one control. Grid and flex
   children that hold text or controls get `min-w-0`.
-- The bottom nav is the only fixed layer; content gets `pb-24`, and the nav pads itself with
-  `env(safe-area-inset-bottom)`. The Save button sits in the form flow, not in a sticky bar: a
-  sticky bar covers the fields it scrolls over. `devIndicators` is off because the Next badge sat
-  on top of the Today tab.
+- The bottom nav is the only fixed layer; it is a floating pill bar, content gets `pb-28`, and
+  the nav pads itself with `env(safe-area-inset-bottom)`. The Save button sits in the form flow,
+  not in a sticky bar: a sticky bar covers the fields it scrolls over. `devIndicators` is off
+  because the Next badge sat on top of the Today tab.
 - Styling: Tailwind utilities plus the small component layer in `app/globals.css` (`.display`,
-  `.figures`, `.btn`, `.btn-primary`, `.btn-quiet`, `.btn-danger`, `.btn-icon`, `.field`,
-  `.field-sm`, `.chip`, `.sheet`, `.sheet-pop`, `.sheet-fluoro`, `.nav-link`, `.sheet-panel`,
-  `.scrim`). Map shadcn tokens onto the Paste-up palette in the `@theme inline` block; never give
-  a primitive its own colours in `className`.
-- Flat design: no `shadow-*` or `drop-shadow-*`. Elevation is a hard offset via `--offset` on
-  `.sheet`, `.btn` and `.sheet-fluoro`.
-- Themes `light` (kraft) and `dark` (black wall) are CSS variables in `app/globals.css`, switched
-  by `document.documentElement.dataset.theme`. Never use `dark:` variants for shift colours; they
-  come from `SHIFT_COLORS` applied as an inline `color-mix` tint plus a small bar.
-- Fonts are local (`app/fonts`, `app/fonts.ts`): League Gothic for `.display`, Newsreader for body
-  and controls, Doto for `.figures` (times, dates, totals). Keep the three-family limit.
+  `.figures`, `.eyebrow`, `.label`, `.hl`, `.wordmark`, `.btn`, `.btn-primary`, `.btn-quiet`,
+  `.btn-danger`, `.btn-icon`, `.field`, `.field-sm`, `.chip`, `.sheet`, `.sheet-flat`,
+  `.sheet-float`, `.sheet-pop`, `.nav-shell`, `.nav-bar`, `.nav-link`, `.sheet-panel`, `.scrim`).
+  Map shadcn tokens onto the palette in the `@theme inline` block; never give a primitive its own
+  colours in `className`.
+- Elevation: no `shadow-*` utilities in components. `.sheet` gets a soft card shadow, `.sheet-pop`
+  covers menus and dialogs, and `.sheet-float` is the one deep floating shadow per page (the Today
+  hero, the day sheet).
+- Themes `light` (warm stone) and `dark` (black wall) are CSS variables in `app/globals.css`,
+  switched by `document.documentElement.dataset.theme`. Never use `dark:` variants for shift
+  colours; they come from `SHIFT_COLORS` as an inline small bar.
+- Fonts are local (`app/fonts`, `app/fonts.ts`): Inter Tight for `.display` (weight 400, tight
+  negative tracking), Inter for body, controls and `.figures` (times, dates, totals). Keep the
+  two-family limit.
 - Theme clicks are handled by the tiny script in `app/layout.tsx` through `data-theme-set` and
   `data-theme-toggle`, before React hydrates; it syncs `aria-pressed`, `aria-checked` and
   `data-state`. Add those data attributes instead of an `onClick`;
@@ -156,9 +163,9 @@ Cloudflare fronts the instance and blocks unknown bots (403, error 1010), so `li
 
 ## Deployment
 
-- Production runs on Dokploy at `dock.rastin.cloud`, project *Shifty* → environment
-  *production*: the *App* service builds `Rastin-Amani/Shifty` branch `main` with the root
-  `Dockerfile` (standalone image, port 3000, `/health` healthcheck), and the *Database* compose
+- Production runs on Dokploy at `dock.rastin.cloud`, project _Shifty_ → environment
+  _production_: the _App_ service builds `Rastin-Amani/Shifty` branch `main` with the root
+  `Dockerfile` (standalone image, port 3000, `/health` healthcheck), and the _Database_ compose
   runs PocketBase (`adrianmusante/pocketbase`, port 8090, `pocketbase-data` volume). The app is
   at `https://shifty.rastin.cloud`; PocketBase is at `https://dbshifty.rastin.cloud`.
 - App env and build args both carry `POCKETBASE_URL`, `POCKETBASE_IDENTITY`,
