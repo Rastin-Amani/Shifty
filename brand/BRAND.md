@@ -10,36 +10,42 @@ calendar.
 | --- | --- |
 | `shifty-s.svg` | Master mark, ink on transparent. The file everything else derives from. |
 | `shifty-s-white.svg` | Pure white, thinned 5% for reversal (white reads heavier). |
-| `shifty-s-reversed.svg` | Cream `#eeebe2`, thinned, for ink and near-black grounds. |
-| `shifty-s-fluoro.svg` | Fluoro mark for dark tiles and stickers. |
+| `shifty-s-reversed.svg` | Canvas `#fafaf9`, thinned, for ink and near-black grounds. |
+| `shifty-s-signal.svg` | Signal mark for dark tiles and stickers. |
 | `variants/shifty-s-black.svg` | One-colour black `#000000`. |
-| `variants/shifty-s-mono-ecf423.svg` | One-colour fluoro. |
-| `shifty-wordmark.svg` | SHIFTY set in League Gothic, outlined. |
+| `variants/shifty-s-mono-3ba6f1.svg` | One-colour signal. |
+| `shifty-wordmark.svg` | “Shifty” set in Inter Tight 500, outlined. |
 | `shifty-lockup.svg` | Horizontal lockup, ink on light grounds. |
 | `shifty-lockup-stacked.svg` | Stacked lockup, ink on light grounds. |
-| `shifty-lockup-dark.svg` | Horizontal lockup, fluoro S + cream wordmark, for ink grounds. |
-| `shifty-app-icon.svg` | Ink tile, fluoro S. The app icon. |
+| `shifty-lockup-dark.svg` | Horizontal lockup, signal S + canvas wordmark, for ink grounds. |
+| `shifty-app-icon.svg` | Ink tile, signal S. The app icon. |
 | `favicon.svg` | Rounded ink tile, slightly bolder S for 16 px tabs. |
 | `shifty-maskable.svg` | Full-bleed ink tile with the S inside the 80% safe zone. |
 | `icons/` | 16/32/48 favicons, `favicon.ico`, 180 Apple touch, 192/512 PWA, maskable, manifest and head snippet. |
 | `board.svg` / `board.png` | This sheet, as artwork. |
 
-Fonts: the logo uses **League Gothic** only, the display face the app already ships. Letters were
-outlined to paths, so no font is needed to open the masters. Newsreader and Doto are for
-supporting copy and figures in the app, not part of the mark.
+Fonts: **Inter Tight** carries display and headings (weight 400, -0.021em) and the wordmark
+(500, -0.01em); **Inter** carries body, UI and figures. Two families only. The S mark is drawn
+artwork and uses neither.
 
 ## Colour
 
 | Token | Hex | Use |
 | --- | --- | --- |
-| Ink | `#130e0b` | The S, the wordmark, ink tiles, body text. |
-| Kraft | `#c4a179` | Paper. The default light ground. |
-| Sheet | `#f7f5ef` | Cards, sheets, the brand sheet. |
-| Fluoro | `#ecf423` | The S on ink, highlights, the app icon. It is a surface, not a text colour. |
+| Ink | `#0c0a09` | The S, the wordmark, ink tiles, body text. |
+| Muted | `#78716c` | Secondary text, captions, inactive icons. |
+| Canvas | `#fafaf9` | The page. The default light ground. |
+| Surface | `#ffffff` | Cards, sheets, inputs. Pure white belongs to elevated surfaces only. |
+| Rule | `#d6d3d1` | Hairline borders and dividers. |
+| Rule 2 | `#e8e6e5` | Quieter dividers inside cards. |
+| Signal | `#3ba6f1` | The one accent: primary action fill, the S on ink, the highlight wash. |
+| Signal deep | `#1c78b4` | Accent text on the sky wash (3.5:1 — display sizes only). |
+| Wash | `#c1e1f7` | The highlight pill behind one keyword in a headline. |
+| Soot | `#1c1917` | Inverted surfaces, active nav and destructive actions. |
 
-Contrast, measured: ink on kraft **8.0:1**, ink on sheet **17.6:1**, fluoro on ink **16:1**,
-cream on ink **16:1**. Fluoro on kraft is **2.0:1** and on sheet **1.1:1** — never set text or a
-small mark in fluoro on paper.
+Contrast, measured: ink on canvas **18.9:1**, ink on surface **19.8:1**, ink on signal **7.4:1**,
+signal-deep on wash **3.5:1** (large text only). Signal on canvas is **2.6:1** — never set body
+text in signal on paper; it is a fill and a mark colour.
 
 ## Space and size
 
@@ -55,11 +61,13 @@ small mark in fluoro on paper.
 - Keep the S as drawn. Do not outline it, add a shadow, gradient, stroke or second colour.
 - Do not rotate, stretch, crop or re-draw the S; the round caps and the 136:200 proportion are the
   mark.
-- Set SHIFTY in League Gothic caps, tracked +0.02em. Never lowercase, never another face.
-- On ink or photography, use `shifty-lockup-dark.svg` or the white/cream mark. Never the ink
+- Set the wordmark as Shifty, title case, in Inter Tight 500 at -0.01em. Never all-lowercase,
+  never another face.
+- On ink or photography, use `shifty-lockup-dark.svg` or the white/canvas mark. Never the ink
   version on a dark ground.
-- The app icon is an ink tile. Do not put the fluoro S on kraft or sheet as an icon; it disappears.
-- Keep the tile square and full-bleed; the OS applies its own corner radius.
+- The app icon is an ink tile with the signal S. Keep the tile square and full-bleed; the OS
+  applies its own corner radius.
+- One accent only: signal cyan. No second chromatic colour in the identity.
 
 ## In the app
 
@@ -68,9 +76,9 @@ sign shop wants expanded outlines, expand the stroke at the final size; do not c
 
 In this repo the icons are already wired: `app/favicon.ico`, `app/icon.svg`, `app/apple-icon.png`
 and `app/manifest.ts` add their own tags, and `public/icons/` serves the 192/512 and maskable PNGs.
-The top bar and Setup render `components/Logo.tsx`: the S path in `currentColor` plus the wordmark
-in League Gothic, sized in em (0.92em tall, 24% gap). It is ink on kraft and cream on the dark
-ground — never the fluoro tile, which belongs to the app icon alone.
+The top bar and Setup render `components/Logo.tsx`: the S path in `currentColor` plus “Shifty”
+in Inter Tight 500, sized in em (0.92em tall, 24% gap). It is ink on canvas and canvas on the dark
+ground — never the signal tile, which belongs to the app icon alone.
 
 If the mark changes, update `brand/` first, then copy the three `app/` icons and the
 `public/icons/` PNGs, and keep the path in `components/Logo.tsx` in step.

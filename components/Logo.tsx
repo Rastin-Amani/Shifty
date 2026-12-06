@@ -9,7 +9,7 @@ export function Logo({ className = '' }: { className?: string }) {
             <svg
                 viewBox="58 26 140 204"
                 aria-hidden="true"
-                className="h-[0.92em] w-auto shrink-0"
+                className="h-[0.92em] w-auto shrink-0 text-signal"
                 fill="none"
             >
                 <path d={S_PATH} stroke="currentColor" strokeWidth="40" strokeLinecap="round" />

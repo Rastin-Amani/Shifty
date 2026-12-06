@@ -8,8 +8,8 @@ export default function manifest(): MetadataRoute.Manifest {
         description: 'What shift you work on any date, and one calendar link.',
         start_url: '/',
         display: 'standalone',
-        background_color: '#130e0b',
-        theme_color: '#130e0b',
+        background_color: '#fafaf9',
+        theme_color: '#fafaf9',
         icons: [
             { src: '/icons/icon-192.png', sizes: '192x192', type: 'image/png' },
             { src: '/icons/icon-512.png', sizes: '512x512', type: 'image/png' },
