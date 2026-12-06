@@ -107,7 +107,19 @@ test('current finds the shift in progress, including the night that started yest
     assert.equal(current(Date.parse('2026-12-01T05:00:00Z'), plan), null);
     // 23:30 on the 2nd is the Mid shift that runs to midnight.
     assert.equal(current(Date.parse('2026-12-02T23:30:00Z'), plan)?.label, 'Mid');
-    assert.equal(current(Date.parse('2026-12-03T00:30:00Z'), plan)?.label, 'Night');
+    // The 3rd's Night starts after midnight, on the 4th.
+    assert.equal(current(Date.parse('2026-12-03T00:30:00Z'), plan), null);
+    assert.equal(current(Date.parse('2026-12-04T00:30:00Z'), plan)?.label, 'Night');
+});
+
+test('a next-day shift starts after its label day', () => {
+    const work = workFor('2026-12-03', rotation());
+
+    assert.ok(work);
+    assert.equal(work.label, 'Night');
+    assert.equal(new Date(work.start).toISOString(), '2026-12-04T00:00:00.000Z');
+    assert.equal(new Date(work.end).toISOString(), '2026-12-04T08:00:00.000Z');
+    assert.equal(shiftHours(work), 8);
 });
 
 test('next shift looks past off days and never returns the past', () => {
@@ -163,8 +175,8 @@ test('labels are short and stable', () => {
 });
 
 test('colours cycle through the palette and skip off days', () => {
-    assert.equal(shiftColor(0), '#f59e0b');
-    assert.equal(shiftColor(6), '#f59e0b');
+    assert.equal(shiftColor(0), '#3ba6f1');
+    assert.equal(shiftColor(6), '#3ba6f1');
     assert.equal(shiftColor(null), null);
 });
 

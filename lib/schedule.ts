@@ -22,12 +22,12 @@ export const MAX_CYCLE = 60;
 export const SCAN_DAYS = 400;
 
 export const SHIFT_COLORS = [
-    '#f59e0b',
-    '#0ea5e9',
-    '#6366f1',
-    '#f43f5e',
-    '#10b981',
-    '#8b5cf6',
+    '#3ba6f1',
+    '#1c1917',
+    '#b08968',
+    '#64748b',
+    '#8a7f9e',
+    '#a8a29e',
 ] as const;
 
 /** A validation error safe to show to the user. */
@@ -35,8 +35,9 @@ export class ScheduleError extends Error {
     override name = 'ScheduleError';
 }
 
-/** "HH:MM", 24-hour. */
-export type ShiftType = { name: string; start: string; end: string };
+/** "HH:MM", 24-hour. `nextDay` starts the block on the day after its label,
+    for a 00:00 night shift the rota lists under the day before. */
+export type ShiftType = { name: string; start: string; end: string; nextDay?: boolean };
 
 export type Rotation = {
     types: ShiftType[];
@@ -74,10 +75,18 @@ export function isOvernight(type: ShiftType): boolean {
     return type.end <= type.start;
 }
 
-function build(label: string, day: string, start: string, end: string, timezone: string): Work {
-    const begins = zonedToUtc(day, start, timezone);
-    let ends = zonedToUtc(day, end, timezone);
-    if (ends <= begins) ends = zonedToUtc(addDays(day, 1), end, timezone);
+function build(
+    label: string,
+    day: string,
+    start: string,
+    end: string,
+    timezone: string,
+    nextDay = false
+): Work {
+    const base = nextDay ? addDays(day, 1) : day;
+    const begins = zonedToUtc(base, start, timezone);
+    let ends = zonedToUtc(base, end, timezone);
+    if (ends <= begins) ends = zonedToUtc(addDays(base, 1), end, timezone);
     return { label, start: begins, end: ends };
 }
 
@@ -97,14 +106,29 @@ export function workFor(
         if (!override.start || !override.end) {
             throw new ScheduleError('A shift override needs a start and an end.');
         }
-        return build(override.label ?? '', day, override.start, override.end, rotation.timezone);
+        /* A saved day is a snapshot, so a night that starts the next day
+           keeps that offset when its label and times still match the type. */
+        const source = rotation.types.find(
+            (type) =>
+                type.name === override.label &&
+                type.start === override.start &&
+                type.end === override.end
+        );
+        return build(
+            override.label ?? '',
+            day,
+            override.start,
+            override.end,
+            rotation.timezone,
+            source?.nextDay === true
+        );
     }
     if (rotation.cycle.length === 0) return null;
     const typeIndex = rotation.cycle[loopIndex(day, rotation)];
     if (typeIndex === null || typeIndex === undefined) return null;
     const type = rotation.types[typeIndex];
     if (!type) return null;
-    return build(type.name, day, type.start, type.end, rotation.timezone);
+    return build(type.name, day, type.start, type.end, rotation.timezone, type.nextDay === true);
 }
 
 export function nextShift(
@@ -181,7 +205,13 @@ export function shiftIndex(
     work: Work | null
 ): number | null {
     if (!work) return null;
-    if (overrides[day] || rotation.cycle.length === 0) {
+    /* An override, a dates-only rotation, or the morning after a next-day
+       night has no type on this label day; fall back to the shift's name. */
+    if (
+        overrides[day] ||
+        rotation.cycle.length === 0 ||
+        rotation.cycle[loopIndex(day, rotation)] == null
+    ) {
         const found = rotation.types.findIndex((type) => type.name === work.label);
         return found < 0 ? null : found;
     }
@@ -196,7 +226,7 @@ export const PRESETS: Record<string, Preset> = {
         types: [
             { name: 'Morning', start: '08:00', end: '16:00' },
             { name: 'Mid', start: '16:00', end: '00:00' },
-            { name: 'Night', start: '00:00', end: '08:00' },
+            { name: 'Night', start: '00:00', end: '08:00', nextDay: true },
         ],
         cycle: [0, 1, 2, null, null],
     },
@@ -247,7 +277,7 @@ export function parseMonth(value: string): { year: number; month: number } {
     return { year: Number(match[1]), month };
 }
 
-export function makeType(name: string, start: string, end: string): ShiftType {
+export function makeType(name: string, start: string, end: string, nextDay = false): ShiftType {
     const label = name.split(/\s+/).filter(Boolean).join(' ');
     if (!label) throw new ScheduleError('Give every shift a name.');
     if (label.length > MAX_TYPE_NAME) {
@@ -260,7 +290,7 @@ export function makeType(name: string, start: string, end: string): ShiftType {
             "A shift's end must differ from its start. For an overnight shift, make the end earlier than the start."
         );
     }
-    return { name: label, start: begins, end: ends };
+    return { name: label, start: begins, end: ends, ...(nextDay ? { nextDay: true } : {}) };
 }
 
 function readBuilder(raw: string): { types: unknown[]; cycle: unknown[] } {
@@ -302,7 +332,8 @@ export function rotationFromInput(anchor: string, timezone: string, builder: str
         return makeType(
             String(shift.name ?? ''),
             String(shift.start ?? ''),
-            String(shift.end ?? '')
+            String(shift.end ?? ''),
+            shift.nextDay === true
         );
     });
 

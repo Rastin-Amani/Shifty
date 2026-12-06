@@ -34,7 +34,11 @@ test('one event per work day, none on off days', () => {
 
     assert.equal(countEvents(text), 5);
     assert.ok(text.includes('UID:20261201@shifty'));
-    assert.ok(!text.includes('UID:20261204@shifty'));
+    assert.ok(!text.includes('UID:20261203@shifty'));
+    // The 3rd's night starts after midnight, so its event is on the 4th.
+    assert.ok(text.includes('UID:20261204@shifty'));
+    assert.ok(text.includes('DTSTART:20261204T000000Z'));
+    assert.ok(text.includes('DTEND:20261204T080000Z'));
     assert.ok(!text.includes('UID:20261205@shifty'));
     assert.ok(text.includes('UID:20261207@shifty'));
 });

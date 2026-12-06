@@ -125,13 +125,19 @@ async function records(collection: string, filter: string): Promise<PbRecord[]> 
 
 function parseRotation(record: PbRecord): Rotation {
     try {
-        const types = (record.types as { name: string; start: string; end: string }[]).map(
-            (item) => ({
-                name: String(item.name),
-                start: String(item.start),
-                end: String(item.end),
-            })
-        );
+        const types = (
+            record.types as {
+                name: string;
+                start: string;
+                end: string;
+                nextDay?: boolean;
+            }[]
+        ).map((item) => ({
+            name: String(item.name),
+            start: String(item.start),
+            end: String(item.end),
+            ...(item.nextDay === true ? { nextDay: true } : {}),
+        }));
         const cycle = (record.cycle as (number | null)[]).map((item) =>
             item === null ? null : Number(item)
         );
