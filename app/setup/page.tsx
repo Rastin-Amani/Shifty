@@ -33,13 +33,16 @@ export default async function SetupPage({
     const today = new Date().toISOString().slice(0, 10);
 
     return (
-        <div className="mx-auto w-full max-w-2xl px-4 pt-8 pb-10">
+        <div className="mx-auto w-full max-w-2xl px-4 pt-10 pb-12">
             {params.deleted ? <ToastOnMount message="Rota deleted." /> : null}
 
-            <Logo className="mb-8 text-2xl" />
+            <Logo className="text-lg" />
 
-            <h1 className="display text-[3.25rem]">What does your loop look like?</h1>
-            <p className="mt-2 max-w-md text-[0.9375rem] leading-relaxed text-muted-ink">
+            <p className="eyebrow mt-8">Set up</p>
+            <h1 className="display mt-2 max-w-xl text-[clamp(2.5rem,8vw,3.25rem)] leading-[1.08]">
+                What does your <span className="hl">loop</span> look like?
+            </h1>
+            <p className="mt-4 max-w-md text-sm leading-relaxed text-muted-ink">
                 Pick the shifts you work, then the days of the loop. Shifty repeats it from day 1
                 and answers every date after that.
             </p>
