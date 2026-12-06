@@ -45,11 +45,11 @@ export function MonthScreen({
     const thisMonth = today.slice(0, 7);
 
     return (
-        <div className="mx-auto w-full max-w-2xl px-4 pt-4 pb-6">
+        <div className="mx-auto w-full max-w-2xl px-4 pt-5 pb-10">
             <MonthCalendar view={view} />
 
             {view.iso !== thisMonth ? (
-                <div className="mt-3 text-center">
+                <div className="mt-4 text-center">
                     <Button asChild variant="chip">
                         <QueryLink href={`/month?m=${thisMonth}`}>Back to this month</QueryLink>
                     </Button>
@@ -58,7 +58,7 @@ export function MonthScreen({
 
             <MonthFooter view={view} types={rotation.types} />
 
-            <p className="mt-6 text-[0.8125rem] leading-relaxed text-muted-ink">
+            <p className="mt-7 text-xs leading-relaxed text-muted-ink">
                 Tap a day to see it, or to change it. The loop repeats from day 1 and saved days
                 always win.
             </p>

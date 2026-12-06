@@ -15,17 +15,17 @@ export function Legend({ types }: { types: ShiftType[] }) {
     return (
         <ul className="flex flex-wrap items-center gap-x-4 gap-y-2">
             {types.map((shift, index) => (
-                <li key={shift.name} className="flex items-center gap-1.5 text-[0.8125rem]">
+                <li key={shift.name} className="flex items-center gap-1.5 text-xs">
                     <span
-                        className="h-2.5 w-2.5 border border-ink/40"
+                        className="size-2 rounded-full"
                         style={{ background: shiftVar(index) }}
                         aria-hidden="true"
                     />
                     {shift.name}
                 </li>
             ))}
-            <li className="flex items-center gap-1.5 text-[0.8125rem] text-muted-ink">
-                <span className="h-2.5 w-2.5 border border-ink/40 bg-sheet" aria-hidden="true" />
+            <li className="flex items-center gap-1.5 text-xs text-muted-ink">
+                <span className="size-2 rounded-full border border-rule" aria-hidden="true" />
                 Off
             </li>
         </ul>
@@ -35,8 +35,8 @@ export function Legend({ types }: { types: ShiftType[] }) {
 export const MonthCalendar = memo(function MonthCalendar({ view }: { view: MonthView }) {
     return (
         <section aria-labelledby="month-title">
-            <div className="mt-4 flex items-center justify-between gap-3">
-                <Button asChild variant="outline" size="icon" className="border border-ink">
+            <div className="mt-2 flex items-center justify-between gap-3">
+                <Button asChild variant="outline" size="icon">
                     <QueryLink
                         href={`/month?m=${view.previousIso}`}
                         aria-label="Previous month"
@@ -44,10 +44,10 @@ export const MonthCalendar = memo(function MonthCalendar({ view }: { view: Month
                     >
                         <svg
                             viewBox="0 0 24 24"
-                            className="size-5"
+                            className="size-4"
                             fill="none"
                             stroke="currentColor"
-                            strokeWidth="1.8"
+                            strokeWidth="1.7"
                             aria-hidden="true"
                         >
                             <path
@@ -58,10 +58,13 @@ export const MonthCalendar = memo(function MonthCalendar({ view }: { view: Month
                         </svg>
                     </QueryLink>
                 </Button>
-                <h1 id="month-title" className="display min-w-0 text-center text-[2rem]">
-                    {view.title}
-                </h1>
-                <Button asChild variant="outline" size="icon" className="border border-ink">
+                <div className="min-w-0 text-center">
+                    <p className="eyebrow">Month</p>
+                    <h1 id="month-title" className="display mt-1 truncate text-2xl sm:text-[2rem]">
+                        {view.title}
+                    </h1>
+                </div>
+                <Button asChild variant="outline" size="icon">
                     <QueryLink
                         href={`/month?m=${view.nextIso}`}
                         aria-label="Next month"
@@ -69,10 +72,10 @@ export const MonthCalendar = memo(function MonthCalendar({ view }: { view: Month
                     >
                         <svg
                             viewBox="0 0 24 24"
-                            className="size-5"
+                            className="size-4"
                             fill="none"
                             stroke="currentColor"
-                            strokeWidth="1.8"
+                            strokeWidth="1.7"
                             aria-hidden="true"
                         >
                             <path strokeLinecap="round" strokeLinejoin="round" d="m9.5 6 6 6-6 6" />
@@ -81,45 +84,43 @@ export const MonthCalendar = memo(function MonthCalendar({ view }: { view: Month
                 </Button>
             </div>
 
-            <div
-                className="mt-4 grid grid-cols-7 gap-1 text-center text-[0.75rem] text-muted-ink"
-                aria-hidden="true"
-            >
-                {['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].map((label) => (
-                    <span key={label}>{label}</span>
-                ))}
-            </div>
+            <div className="sheet mt-6 overflow-hidden">
+                <div className="grid grid-cols-7 border-b border-rule-2 bg-paper-2 py-2 text-center text-[0.6875rem] font-medium tracking-[0.06em] text-muted-ink uppercase">
+                    {['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].map((label) => (
+                        <span key={label}>{label}</span>
+                    ))}
+                </div>
 
-            <div className="mt-1 grid grid-cols-7 gap-1">
-                {view.weeks.map((week) =>
-                    week.map((cell) => <DayCell key={cell.day} cell={cell} month={view.iso} />)
-                )}
+                <div className="grid grid-cols-7 gap-px bg-rule-2">
+                    {view.weeks.map((week) =>
+                        week.map((cell) => <DayCell key={cell.day} cell={cell} month={view.iso} />)
+                    )}
+                </div>
             </div>
         </section>
     );
 });
 
 function DayCell({ cell, month }: { cell: Cell; month: string }) {
-    const tint =
-        cell.work && cell.index !== null
-            ? `color-mix(in oklab, ${shiftVar(cell.index)} 20%, var(--paper-3))`
-            : undefined;
     return (
         <QueryLink
             href={`/month?m=${month}&date=${cell.day}`}
             scroll={false}
             aria-label={`${dayLabel(cell.day)}, ${cell.work ? cell.work.label : 'off'}`}
-            className={`relative flex h-12 flex-col border border-ink/25 px-1.5 pt-1 sm:h-14 ${
-                cell.isToday ? 'border-ink bg-fluoro text-fluoro-ink' : 'bg-sheet text-ink'
-            } ${cell.inMonth ? '' : 'opacity-35'}`}
-            style={cell.isToday ? undefined : { background: tint }}
+            className={`relative flex min-h-[3.25rem] flex-col px-1.5 pt-1.5 pb-2 sm:min-h-[3.75rem] ${
+                cell.isToday ? 'bg-wash' : 'bg-sheet'
+            } ${cell.inMonth ? '' : 'opacity-40'}`}
         >
-            <span className="figures text-[0.9375rem] leading-none">
+            <span
+                className={`figures text-sm leading-none ${
+                    cell.isToday ? 'font-semibold text-ink' : ''
+                }`}
+            >
                 {Number(cell.day.slice(-2))}
             </span>
             {cell.work && cell.index !== null ? (
                 <span
-                    className="absolute inset-x-1.5 bottom-1.5 h-1.5"
+                    className="mt-auto h-1 w-5 rounded-full"
                     style={{ background: shiftVar(cell.index) }}
                     aria-hidden="true"
                 />
@@ -130,7 +131,7 @@ function DayCell({ cell, month }: { cell: Cell; month: string }) {
 
 export function MonthFooter({ view, types }: { view: MonthView; types: ShiftType[] }) {
     return (
-        <section className="mt-5" aria-label="Month totals">
+        <section className="mt-6" aria-label="Month totals">
             <div className="sheet-flat grid grid-cols-3 divide-x divide-rule-2">
                 <Stat value={String(view.stats.shifts)} label="shifts" />
                 <Stat value={String(Math.round(view.stats.hours))} label="hours" />
@@ -145,9 +146,9 @@ export function MonthFooter({ view, types }: { view: MonthView; types: ShiftType
 
 function Stat({ value, label }: { value: string; label: string }) {
     return (
-        <div className="px-2 py-3 text-center">
-            <p className="figures text-[1.375rem]">{value}</p>
-            <p className="mt-1 text-[0.8125rem] text-muted-ink">{label}</p>
+        <div className="px-2 py-4 text-center">
+            <p className="figures text-xl">{value}</p>
+            <p className="mt-1 text-xs text-muted-ink">{label}</p>
         </div>
     );
 }
