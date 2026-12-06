@@ -210,7 +210,12 @@ export function RotationForm({
     }, [timezone]);
 
     const payload = JSON.stringify({
-        types: types.map(({ name, start, end }) => ({ name, start, end })),
+        types: types.map(({ name, start, end, nextDay }) => ({
+            name,
+            start,
+            end,
+            nextDay: nextDay === true,
+        })),
         cycle: days.map((day) => (day.type === 'off' ? null : Number(day.type))),
     });
 
@@ -226,7 +231,10 @@ export function RotationForm({
     }
 
     function addType() {
-        setTypes([...types, { key: key(), name: 'Shift', start: '09:00', end: '17:00' }]);
+        setTypes([
+            ...types,
+            { key: key(), name: 'Shift', start: '09:00', end: '17:00', nextDay: false },
+        ]);
     }
 
     function changeType(index: number, patch: Partial<ShiftType>) {
@@ -248,15 +256,15 @@ export function RotationForm({
     const zones = TIMEZONES.includes(timezone) ? TIMEZONES : [timezone, ...TIMEZONES];
 
     return (
-        <form action={formAction} className="mt-6">
+        <form action={formAction} className="mt-8">
             <input type="hidden" name="builder" value={payload} />
             <input type="hidden" name="timezone" value={timezone} />
 
             <section aria-labelledby="pattern-title">
-                <h2 id="pattern-title" className="display text-[1.5rem]">
+                <h2 id="pattern-title" className="display text-2xl">
                     Start from a pattern
                 </h2>
-                <div className="mt-2 flex flex-wrap gap-2">
+                <div className="mt-3 flex flex-wrap gap-2">
                     {Object.entries(PRESETS).map(([id, preset]) => (
                         <Button key={id} type="button" variant="chip" onClick={() => usePreset(id)}>
                             {preset.label}
@@ -277,7 +285,7 @@ export function RotationForm({
                 </div>
             </section>
 
-            <section className="mt-7 grid gap-4 sm:grid-cols-2" aria-label="Dates">
+            <section className="mt-9 grid gap-4 sm:grid-cols-2" aria-label="Dates">
                 <div className="min-w-0">
                     <Label htmlFor="anchor">Day 1 begins</Label>
                     <DateField value={anchor} onChange={setAnchor} />
@@ -300,9 +308,9 @@ export function RotationForm({
                 </div>
             </section>
 
-            <section className="mt-8" aria-labelledby="shifts-title">
+            <section className="mt-10" aria-labelledby="shifts-title">
                 <div className="flex items-baseline justify-between gap-3">
-                    <h2 id="shifts-title" className="display text-[1.5rem]">
+                    <h2 id="shifts-title" className="display text-2xl">
                         Shifts
                     </h2>
                     <Button type="button" variant="ghost" size="sm" onClick={addType}>
@@ -310,11 +318,11 @@ export function RotationForm({
                     </Button>
                 </div>
 
-                <div className="mt-2 space-y-2">
+                <div className="mt-3 space-y-3">
                     {types.map((shift, index) => (
                         <div
                             key={shift.key}
-                            className="sheet-flat grid grid-cols-[minmax(0,1fr)_44px] items-end gap-2 p-3"
+                            className="sheet-flat grid grid-cols-[minmax(0,1fr)_40px] items-end gap-2 p-4"
                         >
                             <div className="min-w-0">
                                 <Label htmlFor={`shift-name-${shift.key}`}>Name</Label>
@@ -333,7 +341,6 @@ export function RotationForm({
                                 type="button"
                                 variant="outline"
                                 size="icon"
-                                className="border border-ink/40"
                                 aria-label={`Remove ${shift.name || 'shift'}`}
                                 onClick={() => removeType(index)}
                             >
@@ -362,22 +369,32 @@ export function RotationForm({
                                     onChange={(value) => changeType(index, { end: value })}
                                 />
                             </div>
+                            <label className="col-span-2 flex items-center gap-2 text-sm">
+                                <input
+                                    type="checkbox"
+                                    className="size-4 accent-ink"
+                                    checked={shift.nextDay === true}
+                                    onChange={(event) =>
+                                        changeType(index, { nextDay: event.target.checked })
+                                    }
+                                />
+                                Starts the next day
+                            </label>
                         </div>
                     ))}
                     {types.length === 0 ? (
-                        <p className="text-[0.9375rem] text-muted-ink">
-                            No shift types yet. Add one above.
-                        </p>
+                        <p className="text-sm text-muted-ink">No shift types yet. Add one above.</p>
                     ) : null}
                 </div>
-                <p className="mt-2 text-[0.8125rem] text-muted-ink">
-                    An end earlier than the start runs overnight.
+                <p className="mt-2 text-xs text-muted-ink">
+                    An end earlier than the start runs overnight. Tick “Starts the next day” for a
+                    shift like a 00:00 night that the rota lists under the day before.
                 </p>
             </section>
 
-            <section className="mt-8" aria-labelledby="loop-title">
+            <section className="mt-10" aria-labelledby="loop-title">
                 <div className="flex items-baseline justify-between gap-3">
-                    <h2 id="loop-title" className="display text-[1.5rem]">
+                    <h2 id="loop-title" className="display text-2xl">
                         Loop
                     </h2>
                     <Button
@@ -392,19 +409,17 @@ export function RotationForm({
                     </Button>
                 </div>
 
-                <div className="mt-2 border-t border-ink/25">
+                <div className="mt-3 border-t border-rule-2">
                     {days.map((slot, index) => {
                         const day = dayAt(anchor, index);
                         return (
                             <div
                                 key={slot.key}
-                                className="flex items-center gap-2 border-b border-ink/25 py-2"
+                                className="flex items-center gap-2 border-b border-rule-2 py-2.5"
                             >
                                 <div className="w-20 shrink-0">
-                                    <p className="text-[0.9375rem] leading-tight">
-                                        Day {index + 1}
-                                    </p>
-                                    <p className="figures text-[0.75rem] leading-tight text-muted-ink">
+                                    <p className="text-sm leading-tight">Day {index + 1}</p>
+                                    <p className="figures text-xs leading-tight text-muted-ink">
                                         {day ? dayLabel(day) : '—'}
                                     </p>
                                 </div>
@@ -457,7 +472,7 @@ export function RotationForm({
                 </div>
 
                 {days.length === 0 ? (
-                    <p className="text-[0.9375rem] text-muted-ink">
+                    <p className="mt-2 text-sm text-muted-ink">
                         Dates only. Nothing repeats, and you add days one at a time.
                     </p>
                 ) : (
@@ -474,18 +489,12 @@ export function RotationForm({
             </section>
 
             {state.error ? (
-                <p
-                    className="mt-5 border border-ink px-3 py-2 text-[0.9375rem]"
-                    style={{
-                        background: 'color-mix(in oklab, var(--shift-4) 16%, var(--paper-3))',
-                    }}
-                    role="alert"
-                >
+                <p className="mt-6 border-l-2 border-ink bg-paper-2 px-3 py-2 text-sm" role="alert">
                     {state.error}
                 </p>
             ) : null}
 
-            <div className="mt-8 border-t border-ink/40 pt-4">
+            <div className="mt-10 border-t border-rule-2 pt-6">
                 <Button type="submit" className="btn-block" disabled={pending}>
                     {pending ? 'Saving…' : submitLabel}
                 </Button>
