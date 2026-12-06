@@ -171,4 +171,4 @@ for numerals.
 
 ## History
 
-v1 was a FastAPI + Jinja2 + HTMX + Alpine app, tagged `v1-fastapi`. The Next.js app here is v2.
+v1 was a FastAPI + Jinja2 + HTMX + Alpine app, tagged `v1-fastapi`.
