@@ -24,12 +24,15 @@ npm start
 ## How it works: loop + anchor + overrides
 
 - **Shift types** are named start/end pairs. An end earlier than the start runs overnight and
-  belongs to the day it starts (22:00–06:00 on the 12th is the 12th's shift).
+  belongs to the day it starts (22:00–06:00 on the 12th is the 12th's shift). A type marked
+  **starts the next day** begins after its label day: a 00:00 night listed on the 3rd runs
+  00:00–08:00 on the 4th.
 - **The rotation** is a list of types plus a **cycle** — one entry per loop day, either an index
   into the types or `null` for a day off — and an **anchor date**, which is Day 1 of the loop.
   Resolution is one modulo, so any loop length works and nothing is materialised.
 - **An override** is stored per date: a day off, or a shift snapshot with its own label and times.
-  Overrides win over the loop and never change when the types are edited.
+  The day sheet's **Custom shift** saves a one-off with any name and times on that date. Overrides
+  win over the loop and never change when the types are edited.
 - A rotation with an empty cycle runs in **dates-only mode**: nothing repeats, days are added from
   the day panel.
 
@@ -104,7 +107,7 @@ app/
 ├── actions.ts           every mutation (server actions)
 ├── calendar.ics/route.ts
 ├── fonts.ts             local fonts from app/fonts
-└── globals.css          Tailwind + Paste-up tokens + component layer
+└── globals.css          Tailwind + editorial tokens + component layer
 components/
 ├── ui/                  shadcn primitives (button, input, label, alert-dialog,
 │                        select, toggle-group, popover, calendar) plus a local slot
@@ -136,7 +139,7 @@ lib/
 
 The primitives are shadcn/ui on the Radix base, installed from the `radix-nova` preset
 (`components.json`). They keep shadcn's structure, keyboard behaviour and ARIA wiring, but their
-classes are replaced with the Paste-up component layer in `app/globals.css`:
+classes are replaced with the component layer in `app/globals.css`:
 
 - `Button` covers primary, paper, quiet, danger and chip buttons, including `asChild` links.
 - `Input`, `Label` and `Select` cover every control; dates and times stay native inputs.
@@ -144,15 +147,16 @@ classes are replaced with the Paste-up component layer in `app/globals.css`:
 - `ToggleGroup` is the Light / Dark / System control; `Toaster` is a ~1 KB local queue behind
   `toast()`, so no toast library ships to Today or Month.
 
-Semantic shadcn tokens (`--background`, `--primary`, `--border`, …) are mapped onto the Paste-up
+Semantic shadcn tokens (`--background`, `--primary`, `--border`, …) are mapped onto the
 palette in the `@theme inline` block, so no component carries its own colour.
 
 ## Theme and type
 
-The visual theme is Hallmark's **Paste-up**: a kraft board with near-black toner in light mode, a
-black wall with toner type in dark, copy-paper sheets on hard ink offsets, and one sheet of
-fluorescent yellow for the live shift and the primary action. Tokens live in `app/globals.css`;
-there are no `dark:` variants and no Tailwind shadows.
+The visual theme is **editorial analytics** after Seline: a warm-stone canvas (`#fafaf9`), flat
+white cards with hairline rules, stone neutrals, and a single cyan accent (`#3ba6f1`) for the
+primary action, the live shift and one sky-wash highlight per headline. One deep floating shadow
+is reserved for a single element per page. Tokens live in `app/globals.css`; there are no `dark:`
+variants and no `shadow-*` utilities in components.
 
 `data-theme` on `<html>` is `light` or `dark`; the saved choice (`light`, `dark` or `system`) is in
 `localStorage["shifty-theme"]`. A pre-paint script applies it, and a second small script handles the
@@ -161,13 +165,10 @@ first tap. `system` follows `prefers-color-scheme` live.
 
 Fonts are served locally from `app/fonts` via `next/font/local`:
 
-- **League Gothic** — display (poster condensed)
-- **Newsreader** — body and controls
-- **Doto** — times, dates and figures (dot matrix)
+- **Inter Tight** — display and headings (weight 400, tight tracking)
+- **Inter** — body, controls, times and figures
 
-All three are free for commercial use and were chosen from [FaceTypes](https://facetypes.xyz/).
-The pairing follows the Paste-up theme (League Gothic over Newsreader) with Doto as the one outlier
-for numerals.
+Both are free for commercial use (SIL Open Font License).
 
 ## History
 
