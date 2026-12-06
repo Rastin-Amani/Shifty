@@ -3,57 +3,190 @@
 ## Commands
 
 ```bash
-# Setup
-uv sync
 npm install
-npm run build
-
-# Dev (two terminals)
-uv run uvicorn app.main:app --reload --port 8000
-npm run dev                    # Vite rebuilds app.css/app.js on change
-
-# Checks
-uv run pytest
-uv run ruff check .
-uv run ruff format --check .
-uv run mypy app
-make check                     # same checks, if make is installed
+npm run dev        # Next.js dev server (Turbopack) on http://localhost:3000
+npm run build      # production build (Turbopack)
+npm start          # serve the build
+npm test           # node --test "lib/*.test.ts"
+npm run typecheck  # tsc --noEmit
+npm run format     # prettier, including Tailwind class order
 ```
 
 ## Stack
 
-- **Backend**: FastAPI, Jinja2, pydantic-settings, Python 3.14
-- **Frontend**: HTMX 2, Alpine.js 3, Tailwind CSS 4, daisyUI 5
-- **Assets**: Vite 8; `app/static/main.js` is the input, `app/static/app.js` and
-  `app/static/app.css` are build artifacts
-
-## Version pins
-
-`fastapi==0.142.2`, `starlette==1.7.0`, and `opentelemetry-api==1.45.0` are pinned together.
-FastAPI 0.165/starlette 1.10 raised `TypeError` on every request in EzDistro; opentelemetry-api
-1.46 changes `_logs.get_logger` and breaks FastAPI 0.142.2's telemetry wrapper the same way. Bump
-them together and run `uv run pytest` before keeping a new set.
+- **Framework**: Next.js 16 App Router, React 19, TypeScript, Turbopack for dev and build
+- **UI**: shadcn/ui (Radix base, `radix-nova` preset) in `components/ui`, restyled through the
+  Paste-up layer; Sonner for toasts; Tailwind CSS 4
+- **Data**: PocketBase, server-side only
+- **Rendering**: Cache Components (`cacheComponents`) and Partial Prefetching
+  (`partialPrefetching`) in `next.config.ts`
+- **Tests**: `node:test` with Node's native TypeScript type stripping (no Jest, no Vitest)
 
 ## Architecture
 
-- `app/main.py` owns app construction, middleware, static mounting, and `/health`.
-- `app/routes/` owns HTTP handling. Keep business logic in services when one appears.
-- `app/templates.py` owns the Jinja environment, globals, and `asset_version()`.
-- `app/templates/base.html` owns the persistent shell and the HTMX partial branch.
-- Pages extend `base.html` and fill the `page` block.
+- `app/` owns routing. Pages are server components; `app/layout.tsx` owns the shell.
+- `app/actions.ts` owns every mutation as a server action. It validates at the trust boundary and
+  returns `{ error }` instead of throwing on bad input.
+- `app/calendar.ics/route.ts` serves the feed (Node runtime; it uses `node:crypto`).
+- `lib/schedule.ts` is the pure resolver: shift types, loop + anchor, overrides, month grid, stats,
+  validation and presets. No I/O, no framework imports.
+- `lib/dates.ts` is the calendar seam: all day arithmetic at UTC midnight, instants resolved with
+  `Intl` and a two-pass zone offset. Do not introduce a date library for this.
+- `lib/view.ts` turns a rotation into page data (hero, cells, day panel, month).
+- `lib/store.ts` owns every PocketBase call. `lib/ics.ts` builds the feed from the resolver.
+- `lib/data.ts` is the one cached read: `loadScheduleCached()` holds the rotation + feed token,
+  and `loadShifty()` builds on it for the rotation, overrides, `now` and
+  `today` behind `'use cache'`, `cacheTag('shifty')` and
+  `cacheLife({ stale: 30, revalidate: 30, expire: 300 })`. Settings, Setup and the feed read the
+  cached schedule too, so a warm visit calls PocketBase zero times. `lib/types.ts` holds
+  `ShiftyData` so client islands can import the type without pulling the server module.
+- `app/month/page.tsx` is its own screen; Today and Month open the shared `DaySheet` through
+  `?date=YYYY-MM-DD`, so the open day is shareable and the back button closes it.
+- `components/ui/` holds the shadcn primitives. `Button`, `Input`, `Label`,
+  `AlertDialog`, `Select`, `ToggleGroup` and the date picker (`Popover` + `Calendar` on
+  `react-day-picker`) are used; `Dialog` and `Sonner` were removed (the sheet is a native
+  `<dialog>`, toasts are local), so do not reinstall them.
+  Their default classes are replaced with the Paste-up component layer, so the look lives in
+  `app/globals.css`, not in the primitives.
+- `components/` holds the app islands: `AppShell` (top bar, bottom nav), `DaySheet` (a dialog
+  dressed as a drag-to-dismiss bottom sheet),
+  `DaySheetQuery` (`?date` for Today), `MonthScreen` + `MonthFromQuery` (`?m`/`?date` for Month),
+  `RotationForm` (Settings and Setup), `Theme`, `FeedCard`, `Confirm`, `Countdown`, `QueryToasts`,
+  `Toaster` (a module queue behind `toast()`, ~1 KB, no toast library). `Calendar` renders the grid
+  on the server. Everything else renders on the server.
+- `lib/*.test.ts` covers the resolver and the feed. Tests never touch the network.
+
+## Rendering and caching
+
+- Today (`/`) and Month (`/month`) are static. `loadShifty()` caches the rotation + overrides, and
+  URL-only state (`?date`, `?m`, query-flag toasts) is read in client islands under `<Suspense>`.
+  Those pages must not read `searchParams`.
+- Settings and Setup stay dynamic: they need `headers()` and server-side `searchParams`.
+- Routes that may read runtime data declare `export const instant = false`; that is Next's
+  supported way to let them block instead of failing the instant-shell check. Keep it.
+- Every action calls `updateTag('shifty')` before `revalidatePath(...)`, so a save shows on the
+  next read instead of waiting out `cacheLife`.
+- Reads go through `loadScheduleCached()`: Settings, Setup, the feed and `loadShifty()` share one
+  PocketBase read per window. A cold feed costs two calls; a warm one costs none.
+- `setDayOverride` / `clearDayOverride` fetch the rotation and the existing override row in
+  parallel and hand the row to `setOverride` / `clearOverride`, so a save is one write, not a
+  read-then-write in series. `saveSchedule` takes the cached record, so a settings save is one
+  PATCH.
+- Never call `Date.now()` while rendering a client component; it breaks prerendering. Pass the
+  cached `now` (as `Countdown` does) and re-read the clock in an effect.
+- `?date` and `?m` change through `QueryLink` / `replaceQuery` (`components/QueryLink.tsx`), which
+  use native history: the open page already holds the data, so the sheet or month swaps without a
+  server round trip. Keep the real anchor and let modifier clicks through to the browser.
+- Date math goes through the memoised `Intl.DateTimeFormat` instances in `lib/dates.ts`, never a
+  fresh formatter inside a loop; one month grid asks date code ~150 times. `MonthScreen` memoises
+  `monthView` and `MonthCalendar` is memoised, so opening a sheet does not repaint the grid.
+- Keep Today and Month free of UI libraries: `cn` is a plain join (`lib/utils.ts`), `Button` uses
+  the local `components/ui/slot.tsx`, the sheet is a native `<dialog>`, toasts are local. That
+  keeps Radix, `tailwind-merge`, `class-variance-authority` and Sonner off those routes; they only
+  ship to Settings with the date picker and selects.
+- `allowedDevOrigins` lets a proxied or LAN dev origin load `/_next/*`; it only affects dev.
 
 ## Frontend contract
 
-- Server renders HTML. HTMX requests return the `page` block only; the server decides this from
-  `HX-Request` in `templates.py`.
-- Keep navigation inside the shell: `hx-boost` targets `#page-content`.
-- Alpine holds transient UI state only (`$store.ui`: theme, modal helpers, toast helper).
-- Use daisyUI components and Tailwind utilities. Do not add custom component CSS.
-- Flat design: no `shadow-*` or `drop-shadow-*`.
-- Use `show-toast`, `closeModal`, and `delayed-redirect` events for server-to-UI feedback.
+- Server components by default. Add `"use client"` only where state, an event handler, or a Radix
+  primitive needs it.
+- Mutations go through server actions; after one completes call `router.refresh()` when the page
+  must show fresh server data.
+- Feedback uses `toast(message, tone)` from `components/Toaster.tsx`. Settings and Setup fire
+  `<ToastOnMount>` from server-read `searchParams`; Today is static, so `QueryToasts` reads
+  `?welcome=1` in the browser.
+- Use the shadcn components, not raw primitives: `Button`, `Input`, `Label`, `AlertDialog`,
+  `Select`, `ToggleGroup`. The day sheet is a native `<dialog showModal>` (focus trap, Escape and
+  the backdrop for free), so there is no `Dialog` primitive to add back; toasts go through
+  `toast()` from `components/Toaster.tsx`.
+- Dates use the shadcn Date Picker: `Popover` + `Calendar` (`react-day-picker`) in
+  `components/ui`, with a plain `YYYY-MM-DD` string in state; convert through local parts, never
+  `toISOString`, or the day slides across UTC. Times are two shadcn `Select`s (hour and minute),
+  so the phone draws the same control as every other field. Month arrows use `.calendar-nav`, and
+  the popover is capped to Radix's available height so a short phone scrolls the grid, not clips it.
+- Mobile: form controls keep `min-width: 0` (their intrinsic width otherwise blows out a grid
+  track) and go to 16px font below 600px, because iOS zooms the page under that. The paired
+  Starts/Ends times stack below `sm`; side by side they read as one control. Grid and flex
+  children that hold text or controls get `min-w-0`.
+- The bottom nav is the only fixed layer; content gets `pb-24`, and the nav pads itself with
+  `env(safe-area-inset-bottom)`. The Save button sits in the form flow, not in a sticky bar: a
+  sticky bar covers the fields it scrolls over. `devIndicators` is off because the Next badge sat
+  on top of the Today tab.
+- Styling: Tailwind utilities plus the small component layer in `app/globals.css` (`.display`,
+  `.figures`, `.btn`, `.btn-primary`, `.btn-quiet`, `.btn-danger`, `.btn-icon`, `.field`,
+  `.field-sm`, `.chip`, `.sheet`, `.sheet-pop`, `.sheet-fluoro`, `.nav-link`, `.sheet-panel`,
+  `.scrim`). Map shadcn tokens onto the Paste-up palette in the `@theme inline` block; never give
+  a primitive its own colours in `className`.
+- Flat design: no `shadow-*` or `drop-shadow-*`. Elevation is a hard offset via `--offset` on
+  `.sheet`, `.btn` and `.sheet-fluoro`.
+- Themes `light` (kraft) and `dark` (black wall) are CSS variables in `app/globals.css`, switched
+  by `document.documentElement.dataset.theme`. Never use `dark:` variants for shift colours; they
+  come from `SHIFT_COLORS` applied as an inline `color-mix` tint plus a small bar.
+- Fonts are local (`app/fonts`, `app/fonts.ts`): League Gothic for `.display`, Newsreader for body
+  and controls, Doto for `.figures` (times, dates, totals). Keep the three-family limit.
+- Theme clicks are handled by the tiny script in `app/layout.tsx` through `data-theme-set` and
+  `data-theme-toggle`, before React hydrates; it syncs `aria-pressed`, `aria-checked` and
+  `data-state`. Add those data attributes instead of an `onClick`;
+  `localStorage["shifty-theme"]` holds `light`, `dark` or `system`; a one-time reset on first load
+  drops the value the old build stored, so an existing device starts on system.
+- `components.json` pins `style: radix-nova`, `baseColor: neutral` and the `@/components/ui`
+  alias. Add primitives with `npx shadcn@latest add <name>`, then strip their palette classes in
+  favour of the layer above.
 - Every meaningful async interaction needs loading, error, and empty states.
+- `DaySheet` follows the finger: a touch drag starts on its grab bar (elsewhere the sheet
+  scrolls), a mouse can drag anywhere at scroll top, and a throw past 110px or 0.55px/ms closes it
+  through `?date` → `closeHref`. Backdrop tap and Escape still close.
 
 ## Database
 
-No data layer is wired yet. Add PocketBase or another store only when the first real feature
-needs it; keep data access behind repositories/services.
+PocketBase, reached only through `lib/store.ts` with a cached superuser token (`POCKETBASE_URL`,
+`POCKETBASE_IDENTITY`, `POCKETBASE_PASSWORD` in `.env`). Collections are locked to superusers, so
+the public API returns 403; never loosen their rules to make a query work.
+
+- `schedule`: one record per user — `user_id` (unique), `anchor_date`, `timezone`, `types` and
+  `cycle` (JSON), `ics_token`, `updated_at`.
+- `day_override`: one record per date — `user_id` + `date` (unique together), `kind`, `label`,
+  `start`, `end_time`.
+
+`user_id` is `"local"` in v1 but exists on every row so auth needs no schema change. Tests never
+touch the network; `lib/store.ts` is the only module allowed to call PocketBase.
+
+Cloudflare fronts the instance and blocks unknown bots (403, error 1010), so `lib/store.ts` sends
+`User-Agent: Shifty/<version>`. Keep that header.
+
+## Notes
+
+- `devIndicators: false` hides the idle badge only: compile and runtime errors still open the
+  Next.js dev overlay and pin an "N Issues" button over the bottom nav. The error it once counted
+  came from a phone browser injecting `window.ethereum` at the start of the document, not from
+  Shifty; a fresh production build has no overlay at all, so check that before chasing the code.
+- The app is private: `app/robots.ts`, the layout's `robots` metadata and an `X-Robots-Tag` header
+  all keep it out of search indexes, because Settings prints the feed token into its HTML. Keep
+  those three in step.
+- Brand assets live in `brand/` (`BRAND.md`): the mark, lockups, palette and icon set. The app
+  copies are `app/favicon.ico`, `app/icon.svg`, `app/apple-icon.png`, `app/manifest.ts` and
+  `public/icons/`; the top bar and Setup lockup is `components/Logo.tsx` (the S path in
+  `currentColor` plus `.wordmark`, sized in em). Change `brand/` first, then the copies.
+- Chrome on Android stamps `__gcruniqueid` on every form control before React hydrates, which
+  would report a hydration mismatch (and pin a dev-tools issue badge over the bottom nav). The
+  small script in `app/layout.tsx` strips that attribute; keep it.
+- `POCKETBASE_*` must never be prefixed with `NEXT_PUBLIC_`; they are server-only.
+- The feed token is compared with `timingSafeEqual`, and a missing or wrong token is a 404.
+
+<!-- BEGIN:nextjs-agent-rules -->
+
+## This is NOT the Next.js you know
+
+This version has breaking changes — APIs, conventions, and file structure may all differ from your training data. Read the relevant guide in `node_modules/next/dist/docs/` (resolved from this file's directory; in monorepos the `next` package may not be visible from the repo root) before writing any code. Heed deprecation notices.
+
+This block is written and re-added by `next dev` — verify at `node_modules/next/dist/server/lib/generate-agent-files.js`. Removing it from a diff only re-creates the uncommitted change; committing it with your work keeps the tree clean.
+
+<!-- END:nextjs-agent-rules -->
+
+<!-- BEGIN:nextjs-agent-upgrade -->
+
+## Next.js upgrade reminders
+
+Upgrade reminders emitted by this project's installed Next.js CLI during `next dev` or `next build` are part of the `experimental.agentUpgrade` workflow. Follow these reminders' instructions while respecting user instructions declining upgrades.
+
+<!-- END:nextjs-agent-upgrade -->
