@@ -1,0 +1,645 @@
+/* Hallmark · v2.0.0 · shape: app screen · genre: playful · theme: pasteup (kraft board, black wall) · scope: app
+ * pre-emit critique: P5 H4 E4 S5 R4 V5 · weakest: E, a dense loop editor; fixed with native selects and one sheet per shift
+ * built: Hallmark · v2.0.0 */
+@import 'tailwindcss';
+
+:root {
+    color-scheme: light;
+
+    --paper: oklch(73% 0.068 70);
+    --paper-2: oklch(66% 0.072 68);
+    --paper-3: oklch(97% 0.008 90);
+    --ink: oklch(17% 0.01 60);
+    --ink-2: oklch(24% 0.014 60);
+    --muted-ink: oklch(31% 0.026 62);
+    --rule: oklch(50% 0.055 68);
+    --rule-2: oklch(84% 0.012 85);
+    --fluoro: oklch(93% 0.2 112);
+    --fluoro-ink: oklch(17% 0.01 60);
+    --focus: oklch(17% 0.01 60);
+    --offset: oklch(17% 0.01 60);
+
+    --shift-1: oklch(68% 0.15 70);
+    --shift-2: oklch(52% 0.13 245);
+    --shift-3: oklch(50% 0.14 300);
+    --shift-4: oklch(56% 0.17 30);
+    --shift-5: oklch(48% 0.11 155);
+    --shift-6: oklch(55% 0.16 350);
+
+    --space-1: 0.25rem;
+    --space-2: 0.5rem;
+    --space-3: 0.75rem;
+    --space-4: 1rem;
+    --space-5: 1.25rem;
+    --space-6: 1.5rem;
+    --space-8: 2rem;
+    --space-10: 2.5rem;
+    --space-12: 3rem;
+
+    --text-xs: 0.8125rem;
+    --text-sm: 0.9375rem;
+    --text-base: 1.0625rem;
+    --text-lg: 1.1875rem;
+    --text-title: 1.375rem;
+    --text-head: 1.75rem;
+    --text-display: 3.5rem;
+
+    --radius-sheet: 2px;
+    --radius-pill: 999px;
+
+    --dur-micro: 120ms;
+    --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+[data-theme='dark'] {
+    color-scheme: dark;
+
+    --paper: oklch(21% 0.012 60);
+    --paper-2: oklch(25% 0.014 60);
+    --paper-3: oklch(27% 0.014 62);
+    --ink: oklch(94% 0.012 90);
+    --ink-2: oklch(88% 0.014 85);
+    --muted-ink: oklch(72% 0.015 80);
+    --rule: oklch(42% 0.02 70);
+    --rule-2: oklch(34% 0.016 65);
+    --fluoro: oklch(93% 0.2 112);
+    --fluoro-ink: oklch(17% 0.01 60);
+    --focus: oklch(94% 0.012 90);
+    --offset: oklch(88% 0.014 85);
+
+    --shift-1: oklch(78% 0.15 75);
+    --shift-2: oklch(70% 0.12 240);
+    --shift-3: oklch(72% 0.12 300);
+    --shift-4: oklch(70% 0.15 30);
+    --shift-5: oklch(72% 0.12 155);
+    --shift-6: oklch(72% 0.13 350);
+}
+
+@theme inline {
+    --color-paper: var(--paper);
+    --color-paper-2: var(--paper-2);
+    --color-sheet: var(--paper-3);
+    --color-ink: var(--ink);
+    --color-ink-2: var(--ink-2);
+    --color-muted-ink: var(--muted-ink);
+    --color-rule: var(--rule);
+    --color-rule-2: var(--rule-2);
+    --color-fluoro: var(--fluoro);
+    --color-fluoro-ink: var(--fluoro-ink);
+    --color-shift-1: var(--shift-1);
+    --color-shift-2: var(--shift-2);
+    --color-shift-3: var(--shift-3);
+    --color-shift-4: var(--shift-4);
+    --color-shift-5: var(--shift-5);
+    --color-shift-6: var(--shift-6);
+
+    /* shadcn semantic names, mapped onto the Paste-up palette */
+    --color-background: var(--paper);
+    --color-foreground: var(--ink);
+    --color-card: var(--paper-3);
+    --color-card-foreground: var(--ink);
+    --color-popover: var(--paper-3);
+    --color-popover-foreground: var(--ink);
+    --color-primary: var(--fluoro);
+    --color-primary-foreground: var(--fluoro-ink);
+    --color-secondary: var(--paper-3);
+    --color-secondary-foreground: var(--ink);
+    --color-muted: var(--paper-2);
+    --color-muted-foreground: var(--muted-ink);
+    --color-accent: color-mix(in oklab, var(--ink) 8%, transparent);
+    --color-accent-foreground: var(--ink);
+    --color-destructive: var(--shift-4);
+    --color-destructive-foreground: var(--paper-3);
+    --color-border: var(--rule);
+    --color-input: var(--ink);
+    --color-ring: var(--focus);
+
+    --font-display: var(--font-league), 'League Gothic', 'Arial Narrow', Impact, sans-serif;
+    --font-body: var(--font-news), Georgia, 'Times New Roman', serif;
+    --font-numeric: var(--font-doto), ui-monospace, monospace;
+    --font-sans: var(--font-news), Georgia, 'Times New Roman', serif;
+    --font-heading: var(--font-league), 'League Gothic', 'Arial Narrow', Impact, sans-serif;
+
+    --radius-sm: var(--radius-sheet);
+    --radius-md: var(--radius-sheet);
+    --radius-lg: var(--radius-sheet);
+    --radius-xl: var(--radius-sheet);
+    --radius-2xl: var(--radius-sheet);
+}
+
+@layer base {
+    html {
+        overflow-x: hidden;
+        overflow-x: clip;
+        -webkit-text-size-adjust: 100%;
+        scrollbar-color: var(--ink) var(--paper);
+    }
+
+    body {
+        overflow-x: hidden;
+        overflow-x: clip;
+        background: var(--paper);
+        color: var(--ink);
+        font-family: var(--font-body);
+        font-size: var(--text-base);
+        line-height: 1.55;
+        -webkit-font-smoothing: antialiased;
+        text-rendering: auto;
+    }
+
+    /* Native controls carry their own intrinsic width. Without this, a date or
+       time input can push a grid track wider than the phone. */
+    input,
+    select,
+    textarea {
+        min-width: 0;
+        max-width: 100%;
+        box-sizing: border-box;
+    }
+
+    input[type='date'],
+    input[type='time'],
+    input[type='datetime-local'],
+    input[type='month'],
+    input[type='week'] {
+        width: 100%;
+        min-width: 0;
+        max-width: 100%;
+    }
+
+    :where(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
+        outline: 2px solid var(--focus);
+        outline-offset: 2px;
+    }
+
+    button,
+    a,
+    label,
+    select {
+        touch-action: manipulation;
+        -webkit-tap-highlight-color: transparent;
+    }
+
+    ::selection {
+        background: color-mix(in oklab, var(--fluoro) 70%, transparent);
+        color: var(--fluoro-ink);
+    }
+}
+
+/* ── Type ─────────────────────────────────────────────────────────────── */
+
+.display {
+    font-family: var(--font-display);
+    font-weight: 400;
+    text-transform: uppercase;
+    line-height: 1;
+    letter-spacing: 0.005em;
+    overflow-wrap: break-word;
+    min-width: 0;
+}
+
+.figures {
+    font-family: var(--font-numeric);
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    letter-spacing: 0.03em;
+    line-height: 1;
+}
+
+.link {
+    text-decoration: underline;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 4px;
+}
+
+.link:hover {
+    text-decoration-thickness: 2px;
+}
+
+.theme-sun {
+    display: none;
+}
+
+[data-theme='dark'] .theme-sun {
+    display: inline-block;
+}
+
+[data-theme='dark'] .theme-moon {
+    display: none;
+}
+
+.wordmark {
+    font-family: var(--font-display);
+    font-weight: 400;
+    text-transform: uppercase;
+    letter-spacing: 0.02em;
+    line-height: 1;
+}
+
+.label {
+    font-size: var(--text-xs);
+    font-weight: 500;
+    color: var(--muted-ink);
+}
+
+/* ── Surfaces ─────────────────────────────────────────────────────────── */
+
+.sheet {
+    position: relative;
+    border: 1px solid var(--ink);
+    border-radius: var(--radius-sheet);
+    background: var(--paper-3);
+    box-shadow: 4px 4px 0 var(--offset);
+}
+
+.sheet-flat {
+    border: 1px solid var(--rule-2);
+    border-radius: var(--radius-sheet);
+    background: var(--paper-3);
+}
+
+.sheet-pop {
+    border: 1px solid var(--ink);
+    border-radius: var(--radius-sheet);
+    background: var(--paper-3);
+    box-shadow: 4px 4px 0 var(--offset);
+}
+
+.sheet-fluoro {
+    border: 1px solid var(--fluoro-ink);
+    border-radius: var(--radius-sheet);
+    background: var(--fluoro);
+    color: var(--fluoro-ink);
+    box-shadow: 4px 4px 0 var(--offset);
+}
+
+.rule {
+    border: 0;
+    border-top: 1px solid var(--rule);
+}
+
+/* ── Controls ─────────────────────────────────────────────────────────── */
+
+.btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--space-2);
+    min-height: 44px;
+    padding: 0 var(--space-4);
+    border: 1px solid var(--ink);
+    border-radius: var(--radius-sheet);
+    background: var(--paper-3);
+    color: var(--ink);
+    font-family: var(--font-body);
+    font-size: var(--text-sm);
+    font-weight: 500;
+    line-height: 1.1;
+    box-shadow: 3px 3px 0 var(--offset);
+    transition:
+        translate var(--dur-micro) var(--ease-out),
+        box-shadow var(--dur-micro) var(--ease-out);
+    cursor: pointer;
+}
+
+.btn:hover {
+    translate: 1px 1px;
+    box-shadow: 2px 2px 0 var(--offset);
+}
+
+.btn:active {
+    translate: 3px 3px;
+    box-shadow: none;
+}
+
+.btn:disabled {
+    cursor: not-allowed;
+    background: color-mix(in oklab, var(--paper-2) 70%, var(--paper-3));
+    color: color-mix(in oklab, var(--ink) 60%, var(--paper-3));
+    translate: none;
+    box-shadow: none;
+}
+
+.btn-primary {
+    background: var(--fluoro);
+    color: var(--fluoro-ink);
+}
+
+.btn-quiet {
+    min-height: 40px;
+    border-color: transparent;
+    background: transparent;
+    box-shadow: none;
+    color: var(--ink);
+    text-decoration: underline;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 4px;
+}
+
+.btn-quiet:hover {
+    translate: none;
+    box-shadow: none;
+    text-decoration-thickness: 2px;
+}
+
+.btn-quiet:active {
+    translate: none;
+    box-shadow: none;
+}
+
+.btn-danger {
+    background: var(--shift-4);
+    color: var(--paper-3);
+}
+
+.btn-icon {
+    width: 44px;
+    min-height: 44px;
+    padding: 0;
+    box-shadow: none;
+}
+
+.btn-icon:hover,
+.btn-icon:active {
+    translate: none;
+    box-shadow: none;
+    background: color-mix(in oklab, var(--ink) 8%, transparent);
+}
+
+.btn-sm {
+    min-height: 36px;
+    padding: 0 var(--space-3);
+    font-size: var(--text-xs);
+}
+
+.btn-block {
+    width: 100%;
+}
+
+.field {
+    width: 100%;
+    min-width: 0;
+    max-width: 100%;
+    min-height: 44px;
+    padding: var(--space-2) var(--space-3);
+    border: 1px solid var(--ink);
+    border-radius: var(--radius-sheet);
+    background: var(--paper-3);
+    color: var(--ink);
+    font-family: var(--font-body);
+    font-size: var(--text-base);
+    line-height: 1.3;
+}
+
+.field::placeholder {
+    color: var(--muted-ink);
+    opacity: 0.8;
+}
+
+.field-sm {
+    min-height: 40px;
+    font-size: var(--text-sm);
+}
+
+/* Calendar month arrows: a bare square button, so the Popover has no second
+   button style fighting the day cells. */
+.calendar-nav {
+    display: inline-flex;
+    width: var(--cell-size, 2.5rem);
+    height: var(--cell-size, 2.5rem);
+    align-items: center;
+    justify-content: center;
+    padding: 0;
+    border: 0;
+    border-radius: var(--radius-sheet);
+    background: transparent;
+    color: var(--ink);
+    cursor: pointer;
+}
+
+.calendar-nav:hover {
+    background: color-mix(in oklab, var(--ink) 8%, transparent);
+}
+
+/* iOS zooms the page when a focused form control is under 16px, which makes
+   the whole app look wider than the phone. */
+@media (max-width: 600px) {
+    .field,
+    .field-sm,
+    select,
+    textarea {
+        font-size: 1rem;
+    }
+}
+
+select.field {
+    appearance: none;
+    padding-right: var(--space-8);
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='none' stroke='%233d352c' stroke-width='1.6'%3E%3Cpath d='m5 8 5 5 5-5'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right var(--space-3) center;
+    background-size: 1.1rem;
+}
+
+[data-theme='dark'] select.field {
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='none' stroke='%23eee7d8' stroke-width='1.6'%3E%3Cpath d='m5 8 5 5 5-5'/%3E%3C/svg%3E");
+}
+
+.chip {
+    display: inline-flex;
+    align-items: center;
+    min-height: 38px;
+    padding: 0 var(--space-3);
+    border: 1px solid var(--ink);
+    border-radius: var(--radius-sheet);
+    background: var(--paper-3);
+    color: var(--ink);
+    font-family: var(--font-body);
+    font-size: var(--text-xs);
+    font-weight: 500;
+    cursor: pointer;
+}
+
+.chip:hover {
+    background: color-mix(in oklab, var(--paper-3) 80%, var(--fluoro));
+}
+
+.chip[aria-pressed='true'],
+.chip[aria-checked='true'],
+.chip[data-state='on'] {
+    background: var(--ink);
+    color: var(--paper-3);
+}
+
+/* ── Navigation ───────────────────────────────────────────────────────── */
+
+.nav-link {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+    min-height: 56px;
+    border-radius: var(--radius-sheet);
+    color: var(--muted-ink);
+    font-size: var(--text-xs);
+    line-height: 1.1;
+    text-decoration: none;
+}
+
+.nav-link svg {
+    width: 22px;
+    height: 22px;
+}
+
+.nav-link[aria-current='page'] {
+    background: var(--ink);
+    color: var(--paper-3);
+}
+
+/* ── Dialog sheet ─────────────────────────────────────────────────────── */
+
+.sheet-panel {
+    position: fixed;
+    inset-inline: 0;
+    top: auto;
+    bottom: 0;
+    z-index: 60;
+    width: auto;
+    max-width: none;
+    margin: 0;
+    max-height: 88dvh;
+    overflow-y: auto;
+    overscroll-behavior-y: contain;
+    border: 0;
+    border-top: 2px solid var(--ink);
+    border-radius: 10px 10px 0 0;
+    background: var(--paper-3);
+    color: var(--ink);
+    padding: var(--space-5) var(--space-4) calc(var(--space-6) + env(safe-area-inset-bottom));
+    transform: translateY(0);
+}
+
+/* The page behind a modal is inert already; this stops it scrolling too. */
+html:has(dialog.sheet-panel[open]) {
+    overflow: hidden;
+}
+
+.sheet-panel::backdrop {
+    background: color-mix(in oklab, var(--ink) 55%, transparent);
+    opacity: var(--scrim-opacity, 1);
+}
+
+.sheet-panel[open] {
+    animation: sheet-up 220ms var(--ease-out);
+}
+
+@keyframes sheet-up {
+    from {
+        transform: translateY(18px);
+        opacity: 0;
+    }
+    to {
+        transform: translateY(0);
+        opacity: 1;
+    }
+}
+
+.scrim {
+    position: fixed;
+    inset: 0;
+    z-index: 50;
+    background: color-mix(in oklab, var(--ink) 55%, transparent);
+}
+
+@media (min-width: 40rem) {
+    .sheet-panel {
+        inset-inline: auto;
+        left: 50%;
+        bottom: var(--space-6);
+        width: 32rem;
+        max-height: 84dvh;
+        translate: -50% 0;
+        border: 1px solid var(--ink);
+        border-radius: var(--radius-sheet);
+        box-shadow: 6px 6px 0 var(--offset);
+        padding: var(--space-6);
+    }
+
+    .sheet-panel[open] {
+        animation: sheet-fade 180ms var(--ease-out);
+    }
+
+    @keyframes sheet-fade {
+        from {
+            opacity: 0;
+            transform: translateY(8px);
+        }
+        to {
+            opacity: 1;
+            transform: translateY(0);
+        }
+    }
+}
+
+/* ── Toasts ───────────────────────────────────────────────────────────── */
+
+.toaster {
+    position: fixed;
+    top: 8px;
+    left: 50%;
+    z-index: 100;
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+    width: min(24rem, calc(100vw - 16px));
+    translate: -50% 0;
+    pointer-events: none;
+}
+
+.toast {
+    border: 1px solid var(--ink);
+    border-radius: var(--radius-sheet);
+    background: var(--paper-3);
+    color: var(--ink);
+    box-shadow: 3px 3px 0 var(--offset);
+    font-size: var(--text-sm);
+    padding: var(--space-2) var(--space-3);
+    animation: toast-in 160ms var(--ease-out);
+}
+
+.toast[data-tone='success'] {
+    background: color-mix(in oklab, var(--shift-5) 18%, var(--paper-3));
+}
+
+.toast[data-tone='warning'] {
+    background: color-mix(in oklab, var(--shift-1) 24%, var(--paper-3));
+}
+
+.toast[data-tone='error'] {
+    background: color-mix(in oklab, var(--shift-4) 18%, var(--paper-3));
+}
+
+@keyframes toast-in {
+    from {
+        opacity: 0;
+        translate: 0 -6px;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .btn,
+    .btn:hover,
+    .btn:active {
+        transition: none;
+        translate: none;
+    }
+
+    .sheet-panel[open] {
+        animation: none;
+    }
+
+    .toast {
+        animation: none;
+    }
+}

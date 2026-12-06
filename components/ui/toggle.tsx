@@ -1,0 +1,44 @@
+'use client';
+
+import * as React from 'react';
+import { cva, type VariantProps } from 'class-variance-authority';
+import { Toggle as TogglePrimitive } from 'radix-ui';
+
+import { cn } from '@/lib/utils';
+
+/* The shadcn Toggle, wearing the Paste-up chip. Pressed is ink on copy paper. */
+
+const toggleVariants = cva('chip', {
+    variants: {
+        variant: {
+            default: '',
+            outline: '',
+        },
+        size: {
+            default: 'justify-center',
+            sm: '',
+            lg: '',
+        },
+    },
+    defaultVariants: {
+        variant: 'default',
+        size: 'default',
+    },
+});
+
+function Toggle({
+    className,
+    variant = 'default',
+    size = 'default',
+    ...props
+}: React.ComponentProps<typeof TogglePrimitive.Root> & VariantProps<typeof toggleVariants>) {
+    return (
+        <TogglePrimitive.Root
+            data-slot="toggle"
+            className={cn(toggleVariants({ variant, size, className }))}
+            {...props}
+        />
+    );
+}
+
+export { Toggle, toggleVariants };
