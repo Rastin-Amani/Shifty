@@ -1,0 +1,17 @@
+# Rebuilt inside the image.
+node_modules
+.next
+*.tsbuildinfo
+
+# Secrets and local state stay out of the build context. The build reads the
+# POCKETBASE_* build arguments instead.
+.env
+.env.*
+!.env.example
+.git
+.openchamber
+
+# Not needed to build the app.
+Dockerfile
+.dockerignore
+README.md
