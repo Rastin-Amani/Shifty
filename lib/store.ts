@@ -20,7 +20,7 @@ const BASE = (process.env.POCKETBASE_URL ?? '').replace(/\/+$/, '');
 const IDENTITY = process.env.POCKETBASE_IDENTITY ?? '';
 const PASSWORD = process.env.POCKETBASE_PASSWORD ?? '';
 const TIMEOUT_MS = Number(process.env.POCKETBASE_TIMEOUT ?? 10) * 1000;
-const USER_AGENT = `Shifty/${process.env.APP_VERSION ?? '0.5.0'}`;
+const USER_AGENT = `Shifty/${process.env.APP_VERSION ?? '0.5.1'}`;
 
 /** The schedule database could not be reached, read, or written. */
 export class StoreError extends Error {
