@@ -1,6 +1,6 @@
 import { timingSafeEqual } from 'node:crypto';
 
-import { loadScheduleCached, loadShifty } from '@/lib/data';
+import { loadScheduleByTokenCached, loadShifty } from '@/lib/data';
 import { calendar } from '@/lib/ics';
 import { StoreError } from '@/lib/store';
 
@@ -15,14 +15,15 @@ export async function GET(request: Request) {
     const token = url.searchParams.get('token') ?? '';
 
     try {
-        const stored = await loadScheduleCached();
+        const stored = await loadScheduleByTokenCached(token);
         if (!stored || !token || !sameToken(stored.token, token)) {
             return new Response('Not found', { status: 404 });
         }
 
-        /* The screens already keep the rotation and its overrides cached, so
-           the feed reads the same copy instead of asking PocketBase again. */
-        const data = await loadShifty();
+        /* The screens already keep this account's rotation and overrides
+           cached, so the feed reads the same copy instead of asking
+           PocketBase again. */
+        const data = await loadShifty(stored.userId);
         const rotation = stored.rotation;
         const now = Date.now();
         const body = calendar(rotation, data?.overrides ?? {}, now);

@@ -7,6 +7,7 @@ import { Logo } from '@/components/Logo';
 import { Outage } from '@/components/Outage';
 import { RotationForm } from '@/components/RotationForm';
 import { ToastOnMount } from '@/components/ToastOnMount';
+import { requireUser } from '@/lib/auth';
 import { PRESETS } from '@/lib/schedule';
 import { loadScheduleCached } from '@/lib/data';
 import { StoreError } from '@/lib/store';
@@ -21,9 +22,10 @@ export default async function SetupPage({
 }) {
     await io();
     const params = await searchParams;
+    const user = await requireUser();
 
     try {
-        if (await loadScheduleCached()) redirect('/');
+        if (await loadScheduleCached(user.sub)) redirect('/');
     } catch (error) {
         if (error instanceof StoreError) return <Outage message={error.message} />;
         throw error;

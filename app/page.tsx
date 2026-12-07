@@ -1,3 +1,4 @@
+import { io } from 'next/cache';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
@@ -10,6 +11,7 @@ import { QueryToasts } from '@/components/QueryToasts';
 import { Button } from '@/components/ui/button';
 import { Countdown } from '@/components/Countdown';
 import { loadShifty } from '@/lib/data';
+import { requireUser } from '@/lib/auth';
 import { addDays, dayLabel, hoursLabel, longDate, todayIn, timeRange } from '@/lib/dates';
 import { SHIFT_COLORS } from '@/lib/schedule';
 import { StoreError } from '@/lib/store';
@@ -25,14 +27,16 @@ function shiftVar(index: number): string {
 }
 
 export default async function TodayPage() {
+    await io();
+    const user = await requireUser();
     let data;
     try {
-        data = await loadShifty();
+        data = await loadShifty(user.sub);
     } catch (error) {
         if (error instanceof StoreError) return <Outage message={error.message} />;
         throw error;
     }
-    if (!data) redirect('/setup');
+    if (!data) redirect('/start');
 
     const { rotation, overrides, now, today } = data;
     const board = hero(rotation, overrides, now);
