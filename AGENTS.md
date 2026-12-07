@@ -72,7 +72,7 @@ npm run format     # prettier, including Tailwind class order
 - `components/` holds the app islands: `AppShell` (top bar, bottom nav), `DaySheet` (a dialog
   dressed as a drag-to-dismiss bottom sheet),
   `DaySheetQuery` (`?date` for Today), `MonthScreen` + `MonthFromQuery` (`?m`/`?date` for Month),
-  `RotationForm` (Settings and Setup), `Onboarding` (`/start`), `DateField` (the shared shadcn date
+  `RotationForm` (Setup and `/settings/schedule`), `Onboarding` (`/start`), `DateField` (the shared shadcn date
   picker), `AccountCard`, `Theme`, `FeedCard`, `Confirm`, `Countdown`, `QueryToasts`,
   `Toaster` (a module queue behind `toast()`, ~1 KB, no toast library). `Calendar` renders the grid
   on the server. Everything else renders on the server.
@@ -84,9 +84,9 @@ npm run format     # prettier, including Tailwind class order
   dynamic. `loadShifty(userId)` still caches the rotation + overrides per account, and URL-only
   state (`?date`, `?m`, query-flag toasts) is read in client islands under `<Suspense>`. Those
   pages must not read `searchParams`.
-- Settings, Setup, Login and `/start` stay dynamic: they read the session cookie; Settings and
-  Setup also call `io()` and read `searchParams`. Today and Month call `io()` too now that they
-  are per account, so no page prerenders against PocketBase.
+- Settings, Setup, Login, `/start` and `/settings/schedule` stay dynamic: they read the session
+  cookie; Settings and Setup also call `io()` and read `searchParams`. Today and Month call `io()`
+  too now that they are per account, so no page prerenders against PocketBase.
 - Routes that may read runtime data declare `export const instant = false`; that is Next's
   supported way to let them block instead of failing the instant-shell check. Keep it.
 - `proxy.ts` redirects an anonymous visitor at `/` to `/about`. Google's OAuth review must be able

@@ -94,6 +94,8 @@ notification permission once, and nothing is sent until it is allowed.
   `schedule.notifications`; no push key goes in `.env`. `instrumentation.ts` starts its one-minute
   timer when the server boots.
 - `public/sw.js` is the only service worker: it shows the pushed reminder and opens `/` on tap.
+- **Send test notification** in Settings proves the device end to end; it subscribes this device
+  first when needed.
 - The timer lives in the server process, so a Docker deploy on Dokploy needs no cron.
 
 ## Storage
@@ -114,7 +116,8 @@ migration. `lib/store.ts` owns every call: `loadSchedule`, `saveSchedule`, `over
 
 `next.config.ts` enables Cache Components and Partial Prefetching. Today and Month are prerendered:
 `lib/data.ts` caches the rotation and overrides behind the `shifty` tag, and the URL-only parts
-(`?date`, `?m`, `?welcome=1`) are read by small client islands. Settings and Setup stay dynamic.
+(`?date`, `?m`, `?welcome=1`) are read by small client islands. Settings, `/settings/schedule` and
+Setup stay dynamic.
 Every action calls `updateTag('shifty')` before revalidating a path, so a save is visible on the
 next read.
 
@@ -135,7 +138,8 @@ app/
 ├── page.tsx             Today: answer board, next days, day sheet
 ├── month/page.tsx       Month: grid, totals, day sheet
 ├── setup/page.tsx       first-run builder
-├── settings/page.tsx    loop editor, theme, feed link, delete
+├── settings/page.tsx    account, schedule summary, theme, reminders, feed link, delete
+├── settings/schedule/page.tsx  loop editor
 ├── actions.ts           every mutation (server actions)
 ├── calendar.ics/route.ts
 ├── fonts.ts             local fonts from app/fonts
