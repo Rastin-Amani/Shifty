@@ -18,7 +18,7 @@ export default function PrivacyPage() {
                 <h1 className="display mt-3 text-[clamp(2.5rem,6vw,4rem)] leading-[1.02]">
                     Privacy, in plain English.
                 </h1>
-                <p className="mt-3 text-xs text-muted-ink">Last updated 6 December 2026</p>
+                <p className="mt-3 text-xs text-muted-ink">Last updated 7 December 2026</p>
 
                 <div className="sheet-flat mt-8 p-5">
                     <p className="label">The short version</p>
@@ -35,12 +35,14 @@ export default function PrivacyPage() {
                     <section>
                         <h2 className="display text-xl">Who runs this instance</h2>
                         <p className="mt-2 text-sm leading-relaxed">
-                            This instance is operated by Rastin Amani. This page describes this
-                            deployment, not every copy of the Shifty software. Access may be limited
-                            to an invited list of Google accounts; if your address was refused at
-                            sign-in, that list is why. For a privacy question or a request about
-                            your data, contact the operator through the channel you used to reach
-                            this instance.
+                            This instance is operated by Rastin Amani, who can be reached at{' '}
+                            <a className="link" href="mailto:rstin.am@gmail.com">
+                                rstin.am@gmail.com
+                            </a>{' '}
+                            for any privacy question or request about your data. This page describes
+                            this deployment, not every copy of the Shifty software. Access may be
+                            limited to an invited list of Google accounts; if your address was
+                            refused at sign-in, that list is why.
                         </p>
                     </section>
 
@@ -83,6 +85,36 @@ export default function PrivacyPage() {
                             It does not store your phone number, payment details or address. There
                             is no password to create: Google handles the sign-in, and Shifty
                             receives only the account id, name and email address.
+                        </p>
+                    </section>
+
+                    <section>
+                        <h2 className="display text-xl">Google sign-in and Google user data</h2>
+                        <p className="mt-2 text-sm leading-relaxed">
+                            Shifty uses Google Sign-In only to identify your account. The sign-in
+                            requests the <code>openid</code>, <code>email</code> and{' '}
+                            <code>profile</code> scopes, which return Google’s account id, your name
+                            and your email address. Shifty does not request or receive access to
+                            Gmail, Google Calendar, Drive, Contacts, photos or any other Google
+                            content.
+                        </p>
+                        <p className="mt-3 text-sm leading-relaxed">
+                            That information is used only to create and open your rota, to show who
+                            is signed in, and to keep each account’s schedule separate. Shifty’s use
+                            of information received from Google APIs adheres to the{' '}
+                            <a
+                                className="link"
+                                href="https://developers.google.com/terms/api-services-user-data-policy"
+                                rel="noreferrer"
+                            >
+                                Google API Services User Data Policy
+                            </a>
+                            , including the Limited Use requirements: Google user data is not sold,
+                            not used for advertising, not used to train or improve AI models, and
+                            not shared with anyone except as needed to run the service on the
+                            operator’s server. You can revoke Shifty’s access at any time from your
+                            Google Account permissions page, and you can delete your rota and
+                            account row in Settings.
                         </p>
                     </section>
 
@@ -140,6 +172,7 @@ export default function PrivacyPage() {
                             <li>No advertising or selling of data.</li>
                             <li>No third-party marketing pixels.</li>
                             <li>No attempt to identify visitors.</li>
+                            <li>No AI features, image generation or AI training on your data.</li>
                         </ul>
                     </section>
 
