@@ -1,6 +1,16 @@
 /* Shifty's only service worker: show the reminder the server pushed.
    No caching here; the pages are already server-rendered. */
 
+/* Take control on the first visit, so a subscription made right after the
+   registration tap does not wait for a reload (WebKit is strict about it). */
+self.addEventListener('install', function () {
+    self.skipWaiting();
+});
+
+self.addEventListener('activate', function (event) {
+    event.waitUntil(self.clients.claim());
+});
+
 self.addEventListener('push', function (event) {
     var data = {};
     try {

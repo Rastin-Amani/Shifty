@@ -26,6 +26,15 @@ function supported(): boolean {
     return 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
 }
 
+/** iOS only delivers push to the installed app, not a Safari tab. */
+function installed(): boolean {
+    return (
+        window.matchMedia('(display-mode: standalone)').matches ||
+        window.matchMedia('(display-mode: fullscreen)').matches ||
+        (navigator as Navigator & { standalone?: boolean }).standalone === true
+    );
+}
+
 function keyBytes(key: string): Uint8Array<ArrayBuffer> {
     const base64 = key.replace(/-/g, '+').replace(/_/g, '/');
     const padded = base64.padEnd(Math.ceil(base64.length / 4) * 4, '=');
@@ -37,7 +46,18 @@ function keyBytes(key: string): Uint8Array<ArrayBuffer> {
 
 /** Register the worker and store this device's subscription. */
 async function subscribeDevice(): Promise<void> {
-    const registration = await navigator.serviceWorker.register('/sw.js');
+    await navigator.serviceWorker.register('/sw.js');
+    /* First registration installs and activates asynchronously; subscribe()
+       throws until a worker is active. Give up rather than hang the button. */
+    const registration = await Promise.race([
+        navigator.serviceWorker.ready,
+        new Promise<never>((_, reject) =>
+            setTimeout(
+                () => reject(new Error('The service worker did not start. Reload and try again.')),
+                10_000
+            )
+        ),
+    ]);
     const key = await pushKey();
     if (!key) throw new Error('Reminder keys are unavailable. Try again in a moment.');
     const subscription = await registration.pushManager.subscribe({
@@ -52,11 +72,18 @@ async function subscribeDevice(): Promise<void> {
     if (state.error) throw new Error(state.error);
 }
 
+function errorText(error: unknown): string {
+    return error instanceof Error && error.message
+        ? error.message
+        : 'This device could not be subscribed. Try again.';
+}
+
 export function NotificationSettings({ enabled: savedEnabled, lead: savedLead, bare }: Props) {
     const [on, setOn] = useState(savedEnabled);
     const [lead, setLead] = useState(savedLead);
     const [permission, setPermission] = useState<NotificationPermission>('default');
     const [canPush, setCanPush] = useState(true);
+    const [iosTab, setIosTab] = useState(false);
     const [deviceReady, setDeviceReady] = useState(false);
     const [busy, setBusy] = useState(false);
     const [note, setNote] = useState('');
@@ -70,21 +97,15 @@ export function NotificationSettings({ enabled: savedEnabled, lead: savedLead, b
             setCanPush(false);
             return;
         }
-        /* Safari only delivers push to an installed app. */
-        if (
-            /iPad|iPhone|iPod/.test(navigator.userAgent) &&
-            !window.matchMedia('(display-mode: standalone)').matches
-        ) {
-            setCanPush(false);
-            return;
-        }
+        const ios = /iPad|iPhone|iPod/.test(navigator.userAgent);
+        setIosTab(ios && !installed());
         setPermission(Notification.permission);
         /* Already allowed on this device: keep its subscription fresh without
            asking for anything. */
         if (Notification.permission === 'granted' && savedEnabled) {
             subscribeDevice()
                 .then(() => setDeviceReady(true))
-                .catch(() => setNote('This device is not subscribed yet.'));
+                .catch((error) => setNote(errorText(error)));
         }
     }, [savedEnabled]);
 
@@ -98,29 +119,32 @@ export function NotificationSettings({ enabled: savedEnabled, lead: savedLead, b
               ? `On for this device, ${leadLabel(lead)} before each shift.`
               : 'On. Allow notifications once on this device.';
 
+    async function allowDevice(): Promise<void> {
+        const allowed =
+            Notification.permission === 'granted'
+                ? 'granted'
+                : await Notification.requestPermission();
+        setPermission(allowed);
+        if (allowed !== 'granted') {
+            throw new Error(
+                'Notifications are blocked for Shifty. Allow them in the browser, then try again.'
+            );
+        }
+        await subscribeDevice();
+        setDeviceReady(true);
+    }
+
     async function turnOn(): Promise<void> {
         setBusy(true);
         setNote('');
         try {
-            const allowed =
-                Notification.permission === 'granted'
-                    ? 'granted'
-                    : await Notification.requestPermission();
-            setPermission(allowed);
-            if (allowed !== 'granted') {
-                setNote(
-                    'The browser blocked notifications. Allow them for Shifty, then try again.'
-                );
-                return;
-            }
-            await subscribeDevice();
-            setDeviceReady(true);
+            await allowDevice();
             const state = await saveReminders(true, lead);
             if (state.error) throw new Error(state.error);
             setOn(true);
             toast('Shift reminders on.', 'success');
         } catch (error) {
-            setNote(error instanceof Error ? error.message : 'Could not turn reminders on.');
+            setNote(errorText(error));
         } finally {
             setBusy(false);
         }
@@ -135,7 +159,7 @@ export function NotificationSettings({ enabled: savedEnabled, lead: savedLead, b
             setOn(false);
             toast('Shift reminders off.', 'success');
         } catch (error) {
-            setNote(error instanceof Error ? error.message : 'Could not save that.');
+            setNote(errorText(error));
         } finally {
             setBusy(false);
         }
@@ -182,13 +206,17 @@ export function NotificationSettings({ enabled: savedEnabled, lead: savedLead, b
                 </Select>
             </div>
 
-            {!canPush ? (
+            {!canPush || iosTab ? (
                 <p className="mt-3 max-w-md text-xs leading-relaxed text-muted-ink">
-                    On an iPhone, add Shifty to the Home Screen and open it from there first.
+                    {canPush
+                        ? 'On an iPhone, open Shifty from the Home Screen icon, not a Safari tab, or push stays off.'
+                        : 'This browser cannot show reminders. On an iPhone, use iOS 16.4+ and open Shifty from the Home Screen.'}
                 </p>
             ) : null}
             {note ? (
-                <p className="mt-3 max-w-md text-xs leading-relaxed text-muted-ink">{note}</p>
+                <p role="status" className="mt-3 max-w-md text-xs leading-relaxed text-muted-ink">
+                    {note}
+                </p>
             ) : null}
         </div>
     );
