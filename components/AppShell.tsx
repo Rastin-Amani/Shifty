@@ -42,9 +42,16 @@ const NAV = [
     },
 ];
 
+const MARKETING = new Set(['/about', '/privacy', '/terms']);
+
 export function AppShell({ children }: { children: ReactNode }) {
     const pathname = usePathname();
-    const bare = pathname === '/setup';
+
+    /* The public pages carry their own header and footer; the app chrome
+       (and its bottom nav) belongs to the rota alone. */
+    if (MARKETING.has(pathname)) return <div className="min-h-dvh">{children}</div>;
+
+    const bare = pathname === '/setup' || pathname === '/login' || pathname === '/start';
 
     return (
         <div className={bare ? 'min-h-dvh' : 'min-h-dvh pb-28'}>
