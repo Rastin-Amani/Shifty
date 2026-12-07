@@ -1,14 +1,11 @@
 'use client';
 
 import { useActionState, useEffect, useRef, useState } from 'react';
-import { CalendarIcon } from 'lucide-react';
 
 import type { FormState } from '@/app/actions';
 import { Button } from '@/components/ui/button';
-import { Calendar } from '@/components/ui/calendar';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import {
     Select,
     SelectContent,
@@ -18,33 +15,14 @@ import {
 } from '@/components/ui/select';
 import { dayLabel, pad } from '@/lib/dates';
 import { PRESETS, type ShiftType } from '@/lib/schedule';
+import { TIMEZONES } from '@/lib/zones';
+
+import { DateField } from './DateField';
 
 import { toast } from './Toaster';
 
 const HOURS = Array.from({ length: 24 }, (_, hour) => pad(hour));
 const MINUTES = Array.from({ length: 60 }, (_, minute) => pad(minute));
-
-const TIMEZONES = [
-    'Asia/Yerevan',
-    'Asia/Dubai',
-    'Asia/Kolkata',
-    'Asia/Singapore',
-    'Asia/Tokyo',
-    'Europe/London',
-    'Europe/Lisbon',
-    'Europe/Berlin',
-    'Europe/Paris',
-    'Europe/Istanbul',
-    'Europe/Moscow',
-    'America/New_York',
-    'America/Chicago',
-    'America/Denver',
-    'America/Los_Angeles',
-    'America/Sao_Paulo',
-    'Australia/Sydney',
-    'Pacific/Auckland',
-    'UTC',
-];
 
 type TypeRow = ShiftType & { key: number };
 type DayRow = { key: number; type: string };
@@ -61,54 +39,6 @@ function dayAt(anchor: string, offset: number): string | null {
     const date = new Date(`${anchor}T00:00:00Z`);
     date.setUTCDate(date.getUTCDate() + offset);
     return date.toISOString().slice(0, 10);
-}
-
-/* The shadcn Date Picker is Popover + Calendar. The form keeps a plain
-   `YYYY-MM-DD` string, so convert at the edges with local parts: a Date from
-   `onSelect` is midnight local, and toISOString would shift the day west or
-   east of UTC. */
-function isoToDate(value: string): Date | undefined {
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return undefined;
-    const [year, month, day] = value.split('-').map(Number);
-    return new Date(year, month - 1, day);
-}
-
-function dateToIso(date: Date): string {
-    return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
-}
-
-function DateField({ value, onChange }: { value: string; onChange: (value: string) => void }) {
-    const selected = isoToDate(value);
-    const [open, setOpen] = useState(false);
-    return (
-        <Popover open={open} onOpenChange={setOpen}>
-            <PopoverTrigger asChild>
-                <button
-                    id="anchor"
-                    type="button"
-                    className="field mt-1 flex w-full cursor-pointer items-center justify-between gap-2 text-left"
-                >
-                    <span className="truncate">
-                        {selected ? `${dayLabel(value)} ${value.slice(0, 4)}` : 'Pick a date'}
-                    </span>
-                    <CalendarIcon className="size-4 shrink-0" aria-hidden="true" />
-                </button>
-            </PopoverTrigger>
-            <PopoverContent>
-                <Calendar
-                    mode="single"
-                    weekStartsOn={1}
-                    selected={selected}
-                    defaultMonth={selected}
-                    onSelect={(date) => {
-                        if (!date) return;
-                        onChange(dateToIso(date));
-                        setOpen(false);
-                    }}
-                />
-            </PopoverContent>
-        </Popover>
-    );
 }
 
 /* 24 hours and 60 minutes in two Selects: the exact value stays reachable,
