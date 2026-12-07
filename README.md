@@ -39,18 +39,37 @@ npm start
 `lib/schedule.ts` is the single source of truth for resolution; the month grid, the day answer,
 the stats line and the calendar feed all call it.
 
+## Accounts
+
+Google is the only sign-in. The app runs the OAuth 2.0 code flow itself (`app/auth/google`), reads
+the profile from Google's `userinfo` endpoint, and writes an HMAC-signed session cookie
+(`lib/session.ts`, 30 days, `httpOnly`). There is no user table: Google's stable `sub` is the
+`user_id` on every schedule and saved day, and the cookie carries the name and email for display.
+
+- `ALLOWED_EMAILS` is an optional comma-separated guest list. Empty means any verified Google
+  account. When it is set, the first account also claims the rows the single-user build stored at
+  `user_id='local'`, so an existing rota and its calendar link survive the move.
+- The calendar feed is still token-only and needs no session; the token now finds its owner's rows.
+- Reminders run for every account with a subscribed device, one timer for the process.
+- `next dev` can show a "Continue as local dev" button on `/login` when `ALLOW_DEV_LOGIN=1`; a
+  production build ignores it.
+
+A new account with no rotation lands on `/start`, the first-run wizard: preset loop, day 1, timezone
+and the reminder choice, then the live feed link. Onboarding is derived from "has a rotation", so
+there is no extra flag. `/setup` stays as the by-hand form for custom shifts.
+
 ## Screens
 
-| Route                   | What it does                                                         |
-| ----------------------- | -------------------------------------------------------------------- |
-| `/`                     | Today's answer, a live countdown and the next six days.              |
-| `/?date=…`              | The day bottom sheet for that date (opened from Today or Month).     |
-| `/month`                | The month grid, tinted by shift, with month totals.                  |
-| `/month?m=…&date=…`     | Another month, or that month with one day open in the sheet.         |
-| `/setup`                | The first-run builder; redirects to `/` once a rotation exists.      |
-| `/settings`             | Edit the loop, pick a theme, copy or rotate the feed, delete it all. |
-| `/calendar.ics?token=…` | The feed (`?download=1` for a file instead).                         |
-| `/health`               | Plain `{"status":"ok"}` for uptime checks.                           |
+| Route                   | What it does                                                                        |
+| ----------------------- | ----------------------------------------------------------------------------------- |
+| `/`                     | Today's answer, a live countdown and the next six days.                             |
+| `/?date=…`              | The day bottom sheet for that date (opened from Today or Month).                    |
+| `/month`                | The month grid, tinted by shift, with month totals.                                 |
+| `/month?m=…&date=…`     | Another month, or that month with one day open in the sheet.                        |
+| `/setup`                | The first-run builder; redirects to `/` once a rotation exists.                     |
+| `/settings`             | Edit the loop, pick a theme, set reminders, copy or rotate the feed, delete it all. |
+| `/calendar.ics?token=…` | The feed (`?download=1` for a file instead).                                        |
+| `/health`               | Plain `{"status":"ok"}` for uptime checks.                                          |
 
 ## Calendar feed
 
@@ -64,15 +83,28 @@ built from the resolver on each request. Off days are omitted.
 
 The token is compared with `timingSafeEqual`; missing or wrong tokens return 404.
 
+## Reminders
+
+Shifty pushes a notification before a shift starts. It is **on by default, 2 h 30 m ahead**; the
+lead time is picked in Settings on the same device that will receive them. The browser asks for
+notification permission once, and nothing is sent until it is allowed.
+
+- iOS needs Shifty added to the Home Screen first; Android and desktop work from the tab.
+- `lib/push.ts` makes the VAPID pair on first use and keeps it, with the device subscriptions, in
+  `schedule.notifications`; no push key goes in `.env`. `instrumentation.ts` starts its one-minute
+  timer when the server boots.
+- `public/sw.js` is the only service worker: it shows the pushed reminder and opens `/` on tap.
+- The timer lives in the server process, so a Docker deploy on Dokploy needs no cron.
+
 ## Storage
 
 PocketBase, server-side only, fetched from `lib/store.ts` with a cached superuser token. Collections
 are **locked to superusers**: the app authenticates on the server, so the public API returns 403.
 
-| Collection     | Fields                                                                                            |
-| -------------- | ------------------------------------------------------------------------------------------------- |
-| `schedule`     | `user_id` (unique), `anchor_date`, `timezone`, `types`, `cycle` (JSON), `ics_token`, `updated_at` |
-| `day_override` | `user_id` + `date` (unique together), `kind`, `label`, `start`, `end_time`                        |
+| Collection     | Fields                                                                                                                    |
+| -------------- | ------------------------------------------------------------------------------------------------------------------------- |
+| `schedule`     | `user_id` (unique), `anchor_date`, `timezone`, `types`, `cycle` (JSON), `ics_token`, `notifications` (JSON), `updated_at` |
+| `day_override` | `user_id` + `date` (unique together), `kind`, `label`, `start`, `end_time`                                                |
 
 `user_id` is always `"local"` in v1; it is on every row so auth can be added without a schema
 migration. `lib/store.ts` owns every call: `loadSchedule`, `saveSchedule`, `overridesFor`,
@@ -127,13 +159,18 @@ lib/
 
 ## Configuration
 
-| Variable              | Purpose                                              |
-| --------------------- | ---------------------------------------------------- |
-| `ENV`                 | Shown in the settings footer (`dev`, `production`)   |
-| `APP_VERSION`         | Shown in the settings footer and the feed user agent |
-| `POCKETBASE_URL`      | Base URL of the PocketBase instance                  |
-| `POCKETBASE_IDENTITY` | Superuser email                                      |
-| `POCKETBASE_PASSWORD` | Superuser password (never commit `.env`)             |
+| Variable               | Purpose                                              |
+| ---------------------- | ---------------------------------------------------- |
+| `ENV`                  | Shown in the settings footer (`dev`, `production`)   |
+| `APP_VERSION`          | Shown in the settings footer and the feed user agent |
+| `POCKETBASE_URL`       | Base URL of the PocketBase instance                  |
+| `POCKETBASE_IDENTITY`  | Superuser email                                      |
+| `POCKETBASE_PASSWORD`  | Superuser password (never commit `.env`)             |
+| `GOOGLE_CLIENT_ID`     | Google OAuth 2.0 Web client id                       |
+| `GOOGLE_CLIENT_SECRET` | Google OAuth 2.0 client secret                       |
+| `AUTH_SECRET`          | Signs the session cookie; at least 32 characters     |
+| `ALLOWED_EMAILS`       | Optional guest list; empty means open sign-up        |
+| `APP_URL`              | Public origin, for the OAuth redirect and feed links |
 
 ## Components
 

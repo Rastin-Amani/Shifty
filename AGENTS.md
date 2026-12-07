@@ -27,7 +27,8 @@ npm run format     # prettier, including Tailwind class order
 - `app/` owns routing. Pages are server components; `app/layout.tsx` owns the shell.
 - `app/actions.ts` owns every mutation as a server action. It validates at the trust boundary and
   returns `{ error }` instead of throwing on bad input.
-- `app/calendar.ics/route.ts` serves the feed (Node runtime; it uses `node:crypto`).
+- `app/calendar.ics/route.ts` serves the feed (Node runtime; it uses `node:crypto`). The token
+  finds its owner's rotation, and calendar apps never need a session.
 - `lib/schedule.ts` is the pure resolver: shift types, loop + anchor, overrides, month grid, stats,
   validation and presets. No I/O, no framework imports. A shift type's `nextDay` flag starts its
   block on the day after its loop label, so a 00:00 night listed on the 3rd runs on the 4th; a
@@ -38,11 +39,27 @@ npm run format     # prettier, including Tailwind class order
   `Intl` and a two-pass zone offset. Do not introduce a date library for this.
 - `lib/view.ts` turns a rotation into page data (hero, cells, day panel, month).
 - `lib/store.ts` owns every PocketBase call. `lib/ics.ts` builds the feed from the resolver.
-- `lib/data.ts` is the one cached read: `loadScheduleCached()` holds the rotation + feed token,
-  and `loadShifty()` builds on it for the rotation, overrides, `now` and
-  `today` behind `'use cache'`, `cacheTag('shifty')` and
-  `cacheLife({ stale: 30, revalidate: 30, expire: 300 })`. Settings, Setup and the feed read the
-  cached schedule too, so a warm visit calls PocketBase zero times. `lib/types.ts` holds
+- Accounts: Google is the only sign-in, done in `app/auth/google` (code flow + userinfo; no
+  PocketBase auth collection and no client SDK). `lib/session.ts` seals a 30-day `httpOnly`
+  cookie with `AUTH_SECRET`; `lib/auth.ts` exposes `requireUser()` and the optional
+  `ALLOWED_EMAILS` guest list. Google's stable `sub` is the `user_id` on every row, and the cookie
+  is the only account record. `lib/store.ts` takes that id on every call; `'use cache'` keys on
+  it, so entries are per account under the one `shifty` tag. No session → `/login`; a session with
+  no rotation → `/start`, the first-run wizard. When `ALLOWED_EMAILS` is set, the first account
+  also claims the v1 rows stored at `user_id='local'`.
+- Reminders: `lib/notifications.ts` is the pure rule (defaults — on, 150 minutes — and when one is
+  due); `lib/push.ts` owns VAPID + `web-push` and the one-minute timer that `instrumentation.ts`
+  starts. The VAPID pair and the per-device subscriptions live in the `schedule.notifications` JSON
+  field, so there is no push key in `.env` and no cron: one server process is the sender. The
+  timer also runs under `next dev`; do not run dev and production against the same PocketBase, or
+  a reminder can arrive twice. `public/sw.js` only shows the push and opens `/`. Permission is
+  granted per device in Settings (`components/NotificationSettings.tsx`); the island subscribes on
+  load when the browser already allows it.
+- `lib/data.ts` is the one cached read: `loadScheduleCached(userId)` holds the rotation + feed
+  token, and `loadShifty(userId)` builds on it for the rotation, overrides, `now` and `today`
+  behind `'use cache'`, `cacheTag('shifty')` and
+  `cacheLife({ stale: 30, revalidate: 30, expire: 300 })`. Settings, Setup, `/start` and the feed
+  read the cached schedule too, so a warm visit calls PocketBase zero times. `lib/types.ts` holds
   `ShiftyData` so client islands can import the type without pulling the server module.
 - `app/month/page.tsx` is its own screen; Today and Month open the shared `DaySheet` through
   `?date=YYYY-MM-DD`, so the open day is shareable and the back button closes it.
@@ -55,17 +72,21 @@ npm run format     # prettier, including Tailwind class order
 - `components/` holds the app islands: `AppShell` (top bar, bottom nav), `DaySheet` (a dialog
   dressed as a drag-to-dismiss bottom sheet),
   `DaySheetQuery` (`?date` for Today), `MonthScreen` + `MonthFromQuery` (`?m`/`?date` for Month),
-  `RotationForm` (Settings and Setup), `Theme`, `FeedCard`, `Confirm`, `Countdown`, `QueryToasts`,
+  `RotationForm` (Settings and Setup), `Onboarding` (`/start`), `DateField` (the shared shadcn date
+  picker), `AccountCard`, `Theme`, `FeedCard`, `Confirm`, `Countdown`, `QueryToasts`,
   `Toaster` (a module queue behind `toast()`, ~1 KB, no toast library). `Calendar` renders the grid
   on the server. Everything else renders on the server.
-- `lib/*.test.ts` covers the resolver and the feed. Tests never touch the network.
+- `lib/*.test.ts` covers the resolver, the feed and the session seal. Tests never touch the network.
 
 ## Rendering and caching
 
-- Today (`/`) and Month (`/month`) are static. `loadShifty()` caches the rotation + overrides, and
-  URL-only state (`?date`, `?m`, query-flag toasts) is read in client islands under `<Suspense>`.
-  Those pages must not read `searchParams`.
-- Settings and Setup stay dynamic: they need `headers()` and server-side `searchParams`.
+- Today (`/`) and Month (`/month`) render per account, so they read the session cookie and are
+  dynamic. `loadShifty(userId)` still caches the rotation + overrides per account, and URL-only
+  state (`?date`, `?m`, query-flag toasts) is read in client islands under `<Suspense>`. Those
+  pages must not read `searchParams`.
+- Settings, Setup, Login and `/start` stay dynamic: they read the session cookie; Settings and
+  Setup also call `io()` and read `searchParams`. Today and Month call `io()` too now that they
+  are per account, so no page prerenders against PocketBase.
 - Routes that may read runtime data declare `export const instant = false`; that is Next's
   supported way to let them block instead of failing the instant-shell check. Keep it.
 - Every action calls `updateTag('shifty')` before `revalidatePath(...)`, so a save shows on the
@@ -151,7 +172,8 @@ PocketBase, reached only through `lib/store.ts` with a cached superuser token (`
 the public API returns 403; never loosen their rules to make a query work.
 
 - `schedule`: one record per user — `user_id` (unique), `anchor_date`, `timezone`, `types` and
-  `cycle` (JSON), `ics_token`, `updated_at`.
+  `cycle` (JSON), `ics_token`, `notifications` (JSON: reminder flag + lead minutes, the VAPID pair
+  and one entry per subscribed device), `updated_at`.
 - `day_override`: one record per date — `user_id` + `date` (unique together), `kind`, `label`,
   `start`, `end_time`.
 
@@ -168,9 +190,12 @@ Cloudflare fronts the instance and blocks unknown bots (403, error 1010), so `li
   `Dockerfile` (standalone image, port 3000, `/health` healthcheck), and the _Database_ compose
   runs PocketBase (`adrianmusante/pocketbase`, port 8090, `pocketbase-data` volume). The app is
   at `https://shifty.rastin.cloud`; PocketBase is at `https://dbshifty.rastin.cloud`.
-- App env and build args both carry `POCKETBASE_URL`, `POCKETBASE_IDENTITY`,
-  `POCKETBASE_PASSWORD`, `APP_VERSION` and `ENV=production`. The build args matter: Today and
-  Month prerender against PocketBase during `next build`. The compose env holds
+- App env carries `POCKETBASE_URL`, `POCKETBASE_IDENTITY`, `POCKETBASE_PASSWORD`, `APP_VERSION`,
+  `ENV=production`, `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `AUTH_SECRET` and, when the
+  instance is closed, `ALLOWED_EMAILS`. `APP_URL` should be `https://shifty.rastin.cloud` so the
+  OAuth redirect and the feed links match it. The Google client is a Web application whose
+  authorized redirect URI is `<APP_URL>/auth/google/callback` (plus the localhost one for dev).
+  Nothing needs a build arg any more: every page that touches PocketBase is dynamic. The compose env holds
   `ADMIN_EMAIL`/`ADMIN_PASSWORD`. Change either in the Dokploy UI (environment + build time
   arguments) and redeploy; saved env only reaches a new container.
 - The App deploys on **tag** (`v*`), so a shipped change needs a commit push and a tag; a manual
@@ -183,9 +208,14 @@ Cloudflare fronts the instance and blocks unknown bots (403, error 1010), so `li
   Next.js dev overlay and pin an "N Issues" button over the bottom nav. The error it once counted
   came from a phone browser injecting `window.ethereum` at the start of the document, not from
   Shifty; a fresh production build has no overlay at all, so check that before chasing the code.
-- The app is private: `app/robots.ts`, the layout's `robots` metadata and an `X-Robots-Tag` header
-  all keep it out of search indexes, because Settings prints the feed token into its HTML. Keep
-  those three in step.
+- The app is private, but three pages are public and indexable: `/about` (the marketing page),
+  `/privacy` and `/terms`, listed in `app/sitemap.ts`. `app/robots.ts` allows those three and
+  disallows the rest; `next.config.ts` puts `X-Robots-Tag: noindex` on `/`, `/month`, `/settings`,
+  `/setup`, `/calendar.ics` and `/health` instead of on `/:path*`; the layout keeps
+  `robots: noindex` as the default and each public page overrides it with `index: true`. Keep those
+  four in step, and keep `/settings`, `/setup`, `/login` and the feed out of the sitemap: Settings
+  prints the feed token into its HTML. `components/MarketingShell.tsx` is the chrome for the public
+  pages (no bottom nav); `components/AppShell.tsx` steps aside for them.
 - Brand assets live in `brand/` (`BRAND.md`): the mark, lockups, palette and icon set. The app
   copies are `app/favicon.ico`, `app/icon.svg`, `app/apple-icon.png`, `app/manifest.ts` and
   `public/icons/`; the top bar and Setup lockup is `components/Logo.tsx` (the S path in
