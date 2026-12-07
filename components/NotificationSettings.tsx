@@ -2,7 +2,8 @@
 
 import { useEffect, useState } from 'react';
 
-import { pushKey, saveReminders, subscribePush } from '@/app/actions';
+import { pushKey, saveReminders, sendTestPush, subscribePush } from '@/app/actions';
+import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
 import {
     Select,
@@ -150,6 +151,21 @@ export function NotificationSettings({ enabled: savedEnabled, lead: savedLead, b
         }
     }
 
+    async function sendTest(): Promise<void> {
+        setBusy(true);
+        setNote('');
+        try {
+            if (!deviceReady) await allowDevice();
+            const state = await sendTestPush();
+            if (state.error) throw new Error(state.error);
+            toast('Test sent. It should arrive in a moment.', 'success');
+        } catch (error) {
+            setNote(errorText(error));
+        } finally {
+            setBusy(false);
+        }
+    }
+
     async function turnOff(): Promise<void> {
         setBusy(true);
         setNote('');
@@ -204,6 +220,21 @@ export function NotificationSettings({ enabled: savedEnabled, lead: savedLead, b
                         ))}
                     </SelectContent>
                 </Select>
+            </div>
+
+            <div className="mt-4 flex flex-wrap items-center gap-2">
+                <Button
+                    type="button"
+                    size="sm"
+                    variant="outline"
+                    onClick={() => void sendTest()}
+                    disabled={busy || !canPush}
+                >
+                    Send test notification
+                </Button>
+                <span className="text-xs text-muted-ink">
+                    {deviceReady ? 'Checks this device end to end.' : 'Also allows this device.'}
+                </span>
             </div>
 
             {!canPush || iosTab ? (

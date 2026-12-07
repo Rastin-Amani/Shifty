@@ -14,7 +14,7 @@ import { loadScheduleCached } from '@/lib/data';
 import { parseIsoDate, todayIn } from '@/lib/dates';
 import { normalizeNotifications } from '@/lib/notifications';
 import { baseUrl, feedUrls } from '@/lib/origin';
-import { ensureVapid } from '@/lib/push';
+import { ensureVapid, sendTest } from '@/lib/push';
 import { PRESETS, ScheduleError, makeType, rotationFromInput, type Override } from '@/lib/schedule';
 import {
     StoreError,
@@ -255,6 +255,18 @@ export async function pushKey(): Promise<string | null> {
     } catch {
         return null;
     }
+}
+
+/** Sends the same kind of push the scheduler sends, right now. */
+export async function sendTestPush(): Promise<FormState> {
+    const user = await requireUser();
+    try {
+        const sent = await sendTest(user.sub);
+        if (sent === 0) return { error: 'No subscribed device yet. Turn reminders on first.' };
+    } catch (error) {
+        return messageOf(error);
+    }
+    return {};
 }
 
 export async function subscribePush(subscription: {

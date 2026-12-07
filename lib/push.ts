@@ -52,15 +52,16 @@ async function deliver(
     userId: string,
     settings: NotificationSettings,
     reminder: { title: string; body: string; key: string }
-): Promise<void> {
+): Promise<number> {
     const vapid = settings.vapid;
-    if (!vapid) return;
+    if (!vapid) return 0;
     const payload = JSON.stringify({
         title: reminder.title,
         body: reminder.body,
         tag: reminder.key,
     });
     const gone: string[] = [];
+    let sent = 0;
     await Promise.all(
         settings.subs.map(async (target) => {
             try {
@@ -72,20 +73,38 @@ async function deliver(
                     },
                     TTL: 3600,
                 });
+                sent += 1;
             } catch (error) {
                 if (dead(error)) gone.push(target.endpoint);
                 else console.warn('Shifty reminder failed:', (error as Error).message);
             }
         })
     );
-    if (gone.length === 0) return;
+    if (gone.length === 0) return sent;
     /* Re-read first: the user may have subscribed another phone meanwhile. */
     const fresh = await loadSchedule(userId);
-    if (!fresh) return;
+    if (!fresh) return sent;
     await saveNotifications(fresh.id, {
         ...fresh.notifications,
         subs: fresh.notifications.subs.filter((target) => !gone.includes(target.endpoint)),
     });
+    return sent;
+}
+
+/** One notification to every device this account has subscribed. */
+export async function sendTest(userId: string): Promise<number> {
+    const stored = await loadSchedule(userId);
+    if (!stored) throw new StoreError('There is no rotation yet.');
+    const vapid = await ensureVapid(userId);
+    return deliver(
+        userId,
+        { ...stored.notifications, vapid },
+        {
+            title: 'Shifty',
+            body: 'Test notification. Shift reminders will arrive like this.',
+            key: 'shifty-test',
+        }
+    );
 }
 
 async function tick(sent: Set<string>): Promise<void> {
