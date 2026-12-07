@@ -2,17 +2,20 @@ import type { Metadata, Viewport } from 'next';
 import type { ReactNode } from 'react';
 
 import { AppShell } from '@/components/AppShell';
+import { SITE_URL } from '@/lib/site';
 
 import { body, display } from './fonts';
 import './globals.css';
 
 export const metadata: Metadata = {
+    metadataBase: new URL(SITE_URL),
     title: { default: 'Shifty', template: '%s | Shifty' },
     description:
         'What shift you work, on any date, and one calendar link that keeps itself up to date.',
     applicationName: 'Shifty',
     appleWebApp: { capable: true, title: 'Shifty' },
-    // Settings renders the feed token, so nothing here may be indexed.
+    // The app is private: Settings renders the feed token. The public pages
+    // (/about, /privacy, /terms) set `robots: { index: true }` themselves.
     robots: { index: false, follow: false },
 };
 
