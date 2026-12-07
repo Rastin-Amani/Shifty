@@ -72,7 +72,7 @@ export async function saveSettings(_previous: FormState, formData: FormData): Pr
     const user = await requireUser();
     const state = await saveFromForm(user.sub, formData);
     if (state.error) return state;
-    redirect('/settings?saved=1');
+    redirect('/settings/schedule?saved=1');
 }
 
 /* ── Onboarding ─────────────────────────────────────────────────────────── */

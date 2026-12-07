@@ -1,17 +1,18 @@
 import { io } from 'next/cache';
 import type { Metadata } from 'next';
+import Link from 'next/link';
 import { redirect } from 'next/navigation';
 
-import { saveSettings } from '@/app/actions';
 import { AccountCard } from '@/components/AccountCard';
 import { DeleteCard, FeedCard } from '@/components/FeedCard';
 import { NotificationSettings } from '@/components/NotificationSettings';
 import { Outage } from '@/components/Outage';
-import { RotationForm } from '@/components/RotationForm';
 import { ThemeChoice } from '@/components/ThemeChoice';
 import { ToastOnMount } from '@/components/ToastOnMount';
+import { Button } from '@/components/ui/button';
 import { requireUser } from '@/lib/auth';
 import { loadScheduleCached } from '@/lib/data';
+import { dayLabel } from '@/lib/dates';
 import { baseUrl, feedUrls } from '@/lib/origin';
 import { StoreError } from '@/lib/store';
 
@@ -24,7 +25,7 @@ const ENV = process.env.ENV ?? 'dev';
 export default async function SettingsPage({
     searchParams,
 }: {
-    searchParams: Promise<{ saved?: string; rotated?: string }>;
+    searchParams: Promise<{ rotated?: string }>;
 }) {
     await io();
     const params = await searchParams;
@@ -46,9 +47,6 @@ export default async function SettingsPage({
 
     return (
         <div className="mx-auto w-full max-w-2xl px-4 pt-8 pb-10">
-            {params.saved ? (
-                <ToastOnMount message="Saved. The calendar link is unchanged." />
-            ) : null}
             {params.rotated ? (
                 <ToastOnMount message="New link made. The old one stopped working." />
             ) : null}
@@ -58,14 +56,35 @@ export default async function SettingsPage({
                 Settings
             </h1>
             <p className="mt-3 max-w-md text-sm leading-relaxed text-muted-ink">
-                Change the loop, the shifts or the day it starts. Saved days keep their own times.
+                Everything that is not the shift loop: your account, appearance, reminders and the
+                calendar link.
             </p>
 
             <AccountCard name={user.name} email={user.email} />
 
-            <section className="mt-9" aria-labelledby="theme-title">
-                <h2 id="theme-title" className="display text-2xl">
-                    Theme
+            <section className="mt-9" aria-labelledby="schedule-title">
+                <div className="flex items-baseline justify-between gap-3">
+                    <h2 id="schedule-title" className="display text-2xl">
+                        Schedule
+                    </h2>
+                    <Button asChild variant="ghost" size="sm" className="px-0">
+                        <Link href="/settings/schedule">Edit schedule</Link>
+                    </Button>
+                </div>
+                <div className="sheet mt-3 p-4">
+                    <p className="text-sm font-medium">
+                        {rotation.cycle.length}-day loop from{' '}
+                        {dayLabel(rotation.anchor, rotation.timezone)}
+                    </p>
+                    <p className="mt-0.5 text-xs text-muted-ink">
+                        {rotation.types.map((type) => type.name).join(' · ')} · {rotation.timezone}
+                    </p>
+                </div>
+            </section>
+
+            <section className="mt-9" aria-labelledby="appearance-title">
+                <h2 id="appearance-title" className="display text-2xl">
+                    Appearance
                 </h2>
                 <div className="mt-3 max-w-sm">
                     <ThemeChoice />
@@ -75,17 +94,6 @@ export default async function SettingsPage({
             <NotificationSettings
                 enabled={stored.notifications.enabled}
                 lead={stored.notifications.lead}
-            />
-
-            <RotationForm
-                action={saveSettings}
-                submitLabel="Save changes"
-                initial={{
-                    types: rotation.types,
-                    cycle: rotation.cycle,
-                    anchor: rotation.anchor,
-                    timezone: rotation.timezone,
-                }}
             />
 
             <FeedCard feedUrl={feedUrl} webcalUrl={webcalUrl} />
