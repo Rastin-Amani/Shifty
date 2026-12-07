@@ -18,7 +18,7 @@ import { StoreError } from '@/lib/store';
 export const metadata: Metadata = { title: 'Settings' };
 export const instant = false;
 
-const VERSION = process.env.APP_VERSION ?? '0.4.0';
+const VERSION = process.env.APP_VERSION ?? '0.5.0';
 const ENV = process.env.ENV ?? 'dev';
 
 export default async function SettingsPage({

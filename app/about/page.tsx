@@ -78,7 +78,7 @@ const JSON_LD = {
     description: DESCRIPTION,
     applicationCategory: 'UtilitiesApplication',
     operatingSystem: 'Any',
-    softwareVersion: process.env.APP_VERSION ?? '0.4.0',
+    softwareVersion: process.env.APP_VERSION ?? '0.5.0',
     featureList: [
         'Repeating shift rotations',
         'Overnight shifts',
