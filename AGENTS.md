@@ -89,6 +89,10 @@ npm run format     # prettier, including Tailwind class order
   are per account, so no page prerenders against PocketBase.
 - Routes that may read runtime data declare `export const instant = false`; that is Next's
   supported way to let them block instead of failing the instant-shell check. Keep it.
+- `proxy.ts` redirects an anonymous visitor at `/` to `/about`. Google's OAuth review must be able
+  to read what the app is without a login, and production turns a streamed `redirect()` into a
+  200 shell with a client-side hop that a crawler never follows. A request with any
+  `shifty_session` cookie passes through; the page itself rejects an invalid one.
 - Every action calls `updateTag('shifty')` before `revalidatePath(...)`, so a save shows on the
   next read instead of waiting out `cacheLife`.
 - Reads go through `loadScheduleCached()`: Settings, Setup, the feed and `loadShifty()` share one
