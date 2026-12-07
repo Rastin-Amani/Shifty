@@ -1,0 +1,209 @@
+'use client';
+
+import { useEffect, useState } from 'react';
+
+import { pushKey, saveReminders, subscribePush } from '@/app/actions';
+import { Label } from '@/components/ui/label';
+import {
+    Select,
+    SelectContent,
+    SelectItem,
+    SelectTrigger,
+    SelectValue,
+} from '@/components/ui/select';
+import { Toggle } from '@/components/ui/toggle';
+import { LEAD_OPTIONS, leadLabel } from '@/lib/notifications';
+
+import { toast } from './Toaster';
+
+type Props = {
+    enabled: boolean;
+    lead: number;
+    /** No heading or outer section: the onboarding finish screen. */ bare?: boolean;
+};
+
+function supported(): boolean {
+    return 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
+}
+
+function keyBytes(key: string): Uint8Array<ArrayBuffer> {
+    const base64 = key.replace(/-/g, '+').replace(/_/g, '/');
+    const padded = base64.padEnd(Math.ceil(base64.length / 4) * 4, '=');
+    const raw = atob(padded);
+    const bytes = new Uint8Array(raw.length);
+    for (let index = 0; index < raw.length; index += 1) bytes[index] = raw.charCodeAt(index);
+    return bytes;
+}
+
+/** Register the worker and store this device's subscription. */
+async function subscribeDevice(): Promise<void> {
+    const registration = await navigator.serviceWorker.register('/sw.js');
+    const key = await pushKey();
+    if (!key) throw new Error('Reminder keys are unavailable. Try again in a moment.');
+    const subscription = await registration.pushManager.subscribe({
+        userVisibleOnly: true,
+        applicationServerKey: keyBytes(key),
+    });
+    const { endpoint, keys } = subscription.toJSON();
+    if (!endpoint || !keys?.p256dh || !keys.auth) {
+        throw new Error('The browser did not return a usable subscription.');
+    }
+    const state = await subscribePush({ endpoint, p256dh: keys.p256dh, auth: keys.auth });
+    if (state.error) throw new Error(state.error);
+}
+
+export function NotificationSettings({ enabled: savedEnabled, lead: savedLead, bare }: Props) {
+    const [on, setOn] = useState(savedEnabled);
+    const [lead, setLead] = useState(savedLead);
+    const [permission, setPermission] = useState<NotificationPermission>('default');
+    const [canPush, setCanPush] = useState(true);
+    const [deviceReady, setDeviceReady] = useState(false);
+    const [busy, setBusy] = useState(false);
+    const [note, setNote] = useState('');
+
+    /* The preference can be on while this device has not allowed or subscribed
+       yet; the control reads On only when this device can receive them. */
+    const active = on && permission === 'granted' && deviceReady;
+
+    useEffect(() => {
+        if (!supported()) {
+            setCanPush(false);
+            return;
+        }
+        /* Safari only delivers push to an installed app. */
+        if (
+            /iPad|iPhone|iPod/.test(navigator.userAgent) &&
+            !window.matchMedia('(display-mode: standalone)').matches
+        ) {
+            setCanPush(false);
+            return;
+        }
+        setPermission(Notification.permission);
+        /* Already allowed on this device: keep its subscription fresh without
+           asking for anything. */
+        if (Notification.permission === 'granted' && savedEnabled) {
+            subscribeDevice()
+                .then(() => setDeviceReady(true))
+                .catch(() => setNote('This device is not subscribed yet.'));
+        }
+    }, [savedEnabled]);
+
+    const status = !canPush
+        ? 'This browser cannot show reminders.'
+        : !on
+          ? 'Off.'
+          : permission === 'denied'
+            ? 'Blocked by the browser.'
+            : active
+              ? `On for this device, ${leadLabel(lead)} before each shift.`
+              : 'On. Allow notifications once on this device.';
+
+    async function turnOn(): Promise<void> {
+        setBusy(true);
+        setNote('');
+        try {
+            const allowed =
+                Notification.permission === 'granted'
+                    ? 'granted'
+                    : await Notification.requestPermission();
+            setPermission(allowed);
+            if (allowed !== 'granted') {
+                setNote(
+                    'The browser blocked notifications. Allow them for Shifty, then try again.'
+                );
+                return;
+            }
+            await subscribeDevice();
+            setDeviceReady(true);
+            const state = await saveReminders(true, lead);
+            if (state.error) throw new Error(state.error);
+            setOn(true);
+            toast('Shift reminders on.', 'success');
+        } catch (error) {
+            setNote(error instanceof Error ? error.message : 'Could not turn reminders on.');
+        } finally {
+            setBusy(false);
+        }
+    }
+
+    async function turnOff(): Promise<void> {
+        setBusy(true);
+        setNote('');
+        try {
+            const state = await saveReminders(false, lead);
+            if (state.error) throw new Error(state.error);
+            setOn(false);
+            toast('Shift reminders off.', 'success');
+        } catch (error) {
+            setNote(error instanceof Error ? error.message : 'Could not save that.');
+        } finally {
+            setBusy(false);
+        }
+    }
+
+    async function chooseLead(value: string): Promise<void> {
+        const minutes = Number(value);
+        setLead(minutes);
+        const state = await saveReminders(on, minutes);
+        if (state.error) toast(state.error, 'error');
+    }
+
+    const panel = (
+        <div className={bare ? 'sheet p-4' : 'sheet mt-4 p-4'}>
+            <div className="flex items-center justify-between gap-3">
+                <div className="min-w-0">
+                    <p className="text-sm font-medium">Shift reminders</p>
+                    <p className="mt-0.5 text-xs leading-relaxed text-muted-ink">{status}</p>
+                </div>
+                <Toggle
+                    pressed={active}
+                    disabled={busy || !canPush}
+                    onPressedChange={(next) => void (next ? turnOn() : turnOff())}
+                    aria-label="Shift reminders"
+                    className="shrink-0"
+                >
+                    {active ? 'On' : 'Off'}
+                </Toggle>
+            </div>
+
+            <div className="mt-4 max-w-xs">
+                <Label htmlFor="lead">Remind me</Label>
+                <Select value={String(lead)} onValueChange={(value) => void chooseLead(value)}>
+                    <SelectTrigger id="lead" size="sm" className="mt-1">
+                        <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                        {LEAD_OPTIONS.map((minutes) => (
+                            <SelectItem key={minutes} value={String(minutes)}>
+                                {leadLabel(minutes)} before
+                            </SelectItem>
+                        ))}
+                    </SelectContent>
+                </Select>
+            </div>
+
+            {!canPush ? (
+                <p className="mt-3 max-w-md text-xs leading-relaxed text-muted-ink">
+                    On an iPhone, add Shifty to the Home Screen and open it from there first.
+                </p>
+            ) : null}
+            {note ? (
+                <p className="mt-3 max-w-md text-xs leading-relaxed text-muted-ink">{note}</p>
+            ) : null}
+        </div>
+    );
+
+    if (bare) return panel;
+
+    return (
+        <section id="notifications" className="mt-12" aria-labelledby="notifications-title">
+            <h2 id="notifications-title" className="display text-2xl">
+                Notifications
+            </h2>
+            <p className="mt-2 text-sm leading-relaxed text-muted-ink">
+                A reminder before each shift starts. On by default, {leadLabel(150)} ahead.
+            </p>
+            {panel}
+        </section>
+    );
+}

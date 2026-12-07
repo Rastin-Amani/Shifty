@@ -1,15 +1,18 @@
 import { io } from 'next/cache';
 import type { Metadata } from 'next';
-import { headers } from 'next/headers';
 import { redirect } from 'next/navigation';
 
 import { saveSettings } from '@/app/actions';
+import { AccountCard } from '@/components/AccountCard';
 import { DeleteCard, FeedCard } from '@/components/FeedCard';
+import { NotificationSettings } from '@/components/NotificationSettings';
 import { Outage } from '@/components/Outage';
 import { RotationForm } from '@/components/RotationForm';
 import { ThemeChoice } from '@/components/ThemeChoice';
 import { ToastOnMount } from '@/components/ToastOnMount';
+import { requireUser } from '@/lib/auth';
 import { loadScheduleCached } from '@/lib/data';
+import { baseUrl, feedUrls } from '@/lib/origin';
 import { StoreError } from '@/lib/store';
 
 export const metadata: Metadata = { title: 'Settings' };
@@ -18,17 +21,6 @@ export const instant = false;
 const VERSION = process.env.APP_VERSION ?? '0.4.0';
 const ENV = process.env.ENV ?? 'dev';
 
-async function baseUrl(): Promise<string> {
-    const fixed = (process.env.APP_URL ?? '').replace(/\/+$/, '');
-    if (fixed) return fixed;
-    const incoming = await headers();
-    const host = incoming.get('x-forwarded-host') ?? incoming.get('host') ?? 'localhost:3000';
-    const proto =
-        incoming.get('x-forwarded-proto') ??
-        (process.env.NODE_ENV === 'production' ? 'https' : 'http');
-    return `${proto}://${host}`;
-}
-
 export default async function SettingsPage({
     searchParams,
 }: {
@@ -36,20 +28,20 @@ export default async function SettingsPage({
 }) {
     await io();
     const params = await searchParams;
+    const user = await requireUser();
 
     let stored;
     try {
-        stored = await loadScheduleCached();
+        stored = await loadScheduleCached(user.sub);
     } catch (error) {
         if (error instanceof StoreError) return <Outage message={error.message} />;
         throw error;
     }
-    if (!stored) redirect('/setup');
+    if (!stored) redirect('/start');
 
     const rotation = stored.rotation;
-    const origin = await baseUrl();
-    const host = origin.replace(/^https?:\/\//, '');
-    const path = `/calendar.ics?token=${stored.token}`;
+    const { feedUrl, webcalUrl } = feedUrls(await baseUrl(), stored.token);
+    const host = feedUrl.replace(/^https?:\/\//, '').split('/')[0] ?? '';
     const local = /^(localhost|127\.0\.0\.1|\[::1\])/.test(host) || host.endsWith('.localhost');
 
     return (
@@ -69,6 +61,8 @@ export default async function SettingsPage({
                 Change the loop, the shifts or the day it starts. Saved days keep their own times.
             </p>
 
+            <AccountCard name={user.name} email={user.email} />
+
             <section className="mt-9" aria-labelledby="theme-title">
                 <h2 id="theme-title" className="display text-2xl">
                     Theme
@@ -77,6 +71,11 @@ export default async function SettingsPage({
                     <ThemeChoice />
                 </div>
             </section>
+
+            <NotificationSettings
+                enabled={stored.notifications.enabled}
+                lead={stored.notifications.lead}
+            />
 
             <RotationForm
                 action={saveSettings}
@@ -89,7 +88,7 @@ export default async function SettingsPage({
                 }}
             />
 
-            <FeedCard feedUrl={`${origin}${path}`} webcalUrl={`webcal://${host}${path}`} />
+            <FeedCard feedUrl={feedUrl} webcalUrl={webcalUrl} />
 
             {local ? (
                 <p className="mt-4 border-l-2 border-ink bg-paper-2 px-3 py-2 text-xs leading-relaxed">
