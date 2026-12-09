@@ -4,6 +4,26 @@
     "private": true,
     "type": "module",
     "description": "Answers what shift you work on any date, and publishes it as one .ics feed.",
+    "license": "MIT",
+    "author": "Rastin Amani",
+    "homepage": "https://shifty.rastin.cloud",
+    "repository": {
+        "type": "git",
+        "url": "git+https://github.com/Rastin-Amani/Shifty.git"
+    },
+    "bugs": {
+        "url": "https://github.com/Rastin-Amani/Shifty/issues"
+    },
+    "keywords": [
+        "shift-schedule",
+        "rota",
+        "shift-planner",
+        "icalendar",
+        "ics",
+        "nextjs",
+        "pocketbase",
+        "self-hosted"
+    ],
     "engines": {
         "node": ">=24"
     },

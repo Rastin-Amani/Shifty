@@ -1,18 +1,155 @@
-# Shifty
+<p align="center">
+  <img src="brand/shifty-app-icon.svg" width="84" height="84" alt="Shifty app icon">
+</p>
 
-Answers "what am I working on `<date>`?" for any repeating shift loop, and publishes the same
-schedule as one `.ics` feed for Google, Apple and Outlook calendars.
+<h1 align="center">Shifty</h1>
 
-Next.js 16 (App Router, Turbopack), React 19, TypeScript, shadcn/ui on Radix, Tailwind CSS 4,
-PocketBase. Mobile first: one centred column, a fixed bottom bar and a day bottom sheet.
+<p align="center">
+  <strong>Your shift rota, answered. One loop, every date, one calendar</strong><br>
+  Set the pattern you work — three on two off, days, nights, or a mix — and Shifty
+  answers what you work on any date and publishes it as a single `.ics` feed for
+  iPhone, Google Calendar and Outlook.
+</p>
 
-## Setup
+<p align="center">
+  <a href="https://github.com/Rastin-Amani/Shifty/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/Rastin-Amani/Shifty/ci.yml?branch=main&label=CI&logo=github&style=flat-square" alt="CI"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/github/license/Rastin-Amani/Shifty?style=flat-square&color=blue" alt="License: MIT"></a>
+  <a href="https://github.com/Rastin-Amani/Shifty/releases"><img src="https://img.shields.io/github/v/release/Rastin-Amani/Shifty?style=flat-square&color=0000ff" alt="Release"></a>
+  <a href="https://github.com/Rastin-Amani/Shifty/stargazers"><img src="https://img.shields.io/github/stars/Rastin-Amani/Shifty?style=flat-square&logo=github&logoColor=black" alt="Stars"></a>
+  <a href="https://github.com/Rastin-Amani/Shifty/commits/main"><img src="https://img.shields.io/github/last-commit/Rastin-Amani/Shifty?style=flat-square" alt="Last commit"></a>
+  <a href="CONTRIBUTING.md"><img src="https://img.shields.io/badge/PRs-welcome-brightgreen?style=flat-square&logo=git&logoColor=white" alt="PRs welcome"></a>
+</p>
+
+<p align="center">
+  <a href="https://nextjs.org/"><img src="https://img.shields.io/badge/Next.js-16-000000?style=flat-square&logo=nextdotjs&logoColor=white" alt="Next.js 16"></a>
+  <a href="https://react.dev/"><img src="https://img.shields.io/badge/React-19-61DAFB?style=flat-square&logo=react&logoColor=black" alt="React 19"></a>
+  <a href="https://www.typescriptlang.org/"><img src="https://img.shields.io/badge/TypeScript-3178C6?style=flat-square&logo=typescript&logoColor=white" alt="TypeScript"></a>
+  <a href="https://tailwindcss.com/"><img src="https://img.shields.io/badge/Tailwind_CSS-4-06B6D4?style=flat-square&logo=tailwindcss&logoColor=white" alt="Tailwind CSS 4"></a>
+  <a href="https://pocketbase.io/"><img src="https://img.shields.io/badge/PocketBase-b8dbe4?style=flat-square&logo=pocketbase&logoColor=black" alt="PocketBase"></a>
+  <a href="docs/self-hosting.md"><img src="https://img.shields.io/badge/Docker-2496ED?style=flat-square&logo=docker&logoColor=white" alt="Docker"></a>
+  <a href="docs/reminders.md"><img src="https://img.shields.io/badge/Web_Push-no_cron-4285F4?style=flat-square" alt="Web Push without cron"></a>
+</p>
+
+<p align="center">
+  <a href="https://shifty.rastin.cloud">Website</a> ·
+  <a href="docs/README.md">Docs</a> ·
+  <a href="docs/user-guide.md">User guide</a> ·
+  <a href="docs/self-hosting.md">Self-hosting</a> ·
+  <a href="https://shifty.rastin.cloud/privacy">Privacy</a>
+</p>
+
+<p align="center">
+  <sub>v0.6.0 · pre-1.0 · MIT · 36 tests · CI runs typecheck, tests and a production build</sub>
+</p>
+
+<p align="center">
+  <img src="docs/assets/today-light.jpg" width="250" alt="Today: off today, with the next shift and the next six days">
+  <img src="docs/assets/month.jpg" width="250" alt="Month grid tinted by shift, with shifts, hours and days off">
+  <img src="docs/assets/day-sheet.jpg" width="250" alt="Day sheet: change one day, save a custom shift">
+</p>
+
+Most shift calendars are the same chore every month: look at the paper rota, copy
+the pattern into a calendar, fix the nights, forget a swap. Shifty stores the
+pattern once — a loop of shift types and the day it starts — and computes every
+date from it.
+
+It is one centred mobile-first app. Today answers the current shift with a live
+countdown; Month shows the grid tinted by shift with totals; Settings holds
+reminders and the calendar link. No account list, no public shifts, no analytics.
+
+## Why another roster app
+
+- **One loop, not 365 entries.** Resolution is a modulo: a 2-day or a 60-day loop
+  both work, and nothing is materialised.
+- **Nights are first class.** A shift whose end is earlier than its start runs
+  overnight. A flag starts a 00:00 night on the day after its label, matching how
+  rotas are actually printed.
+- **Exceptions stay exceptions.** A swap or a one-off is a saved day with its own
+  label and times. The loop is untouched, and saved days never move when the
+  types are edited.
+- **Your calendar follows the app.** The feed is rebuilt from the resolver on every
+  request, so a change is visible to every subscriber without exporting anything.
+- **It is boring on purpose.** One Next.js process, one PocketBase instance, two
+  collections. No Redis, no queue, no cron; reminders are a timer inside the server.
+- **Yours to run.** MIT, Docker, no external services beyond Google sign-in and
+  your own PocketBase.
+
+## What it does
+
+|                   |                                                                                                                                                             |
+| ----------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Today**         | The shift you are on, the time range, hours on the clock and a live countdown. Off days point at the next shift. The next six days sit underneath.          |
+| **Month**         | A Monday-first grid tinted by shift, with shifts, hours and days off counted for the month. Any day opens the day sheet.                                    |
+| **Day sheet**     | Pick another shift type, mark the day off, or save a **Custom shift** with any name and times. **Go back to the loop** removes the exception.               |
+| **Setup**         | Presets (3 on 2 off, 2 on 2 off, 4 on 4 off, 5 on 2 off), a custom builder, your timezone, any loop up to 60 days.                                          |
+| **Calendar feed** | A token-only `.ics` URL covering the last 31 and the next 365 days. Works in Apple Calendar, Google Calendar and Outlook; `?download=1` downloads the file. |
+| **Reminders**     | Web Push before each shift, on by default 2 h 30 m ahead, per device. A test notification proves the device end to end.                                     |
+| **Themes**        | Warm stone light and black dark, both driven by CSS variables; system, light or dark, applied before first paint.                                           |
+| **PWA**           | Installable on a phone; the service worker only shows a push and opens `/`.                                                                                 |
+
+## How the schedule works
+
+A **shift type** is a named start/end pair. An end at or before the start means the
+shift crosses midnight and belongs to the day it starts.
+
+A **rotation** is three things:
+
+1. `types` — up to six named shifts, each `{ name, start, end, nextDay? }`.
+2. `cycle` — one entry per loop day: an index into `types`, or `null` for a day off.
+3. `anchor` — Day 1 of the loop, plus the timezone to resolve times in.
+
+Day resolution is one line:
+
+```ts
+index = ((dayDiff(anchor, day) % cycle.length) + cycle.length) % cycle.length;
+```
+
+An **override** is a row for one date: `off`, or a shift snapshot with its own
+label and times. Overrides win over the loop. An empty cycle means _dates-only
+mode_: nothing repeats and days are added one by one.
+
+All of this lives in [`lib/schedule.ts`](lib/schedule.ts) — pure functions, no I/O,
+no framework imports. Today, Month, the stats line and the feed all call it, so they
+cannot disagree.
+
+## Quick start
+
+Requires **Node.js 24+** and a **PocketBase** instance (local or remote).
 
 ```bash
+git clone https://github.com/Rastin-Amani/Shifty.git
+cd Shifty
 npm install
-cp .env.example .env   # then fill in the PocketBase URL and superuser credentials
-npm run dev            # http://localhost:3000
+cp .env.example .env
 ```
+
+Fill in `.env`:
+
+```ini
+POCKETBASE_URL=http://127.0.0.1:8090
+POCKETBASE_IDENTITY=admin@example.com
+POCKETBASE_PASSWORD=change-me
+AUTH_SECRET=<openssl rand -base64 48>
+GOOGLE_CLIENT_ID=...
+GOOGLE_CLIENT_SECRET=...
+APP_URL=http://localhost:3000
+```
+
+Then create the two collections — in the PocketBase admin, **Settings → Import
+collections**, load [`pocketbase/collections.json`](pocketbase/collections.json), or
+follow [the data model](docs/data-model.md) to make them by hand. They stay locked
+to superusers; the app talks to them with the superuser identity above.
+
+Create a Google OAuth 2.0 **Web application** client and add the redirect URI
+`http://localhost:3000/auth/google/callback` (plus your production one). No Google
+Calendar API is requested — sign-in uses `openid email profile` only.
+
+```bash
+npm run dev     # http://localhost:3000
+```
+
+For a local instance with no Google client, set `ALLOW_DEV_LOGIN=1` and use
+**Continue as local dev** on `/login` under `next dev`.
 
 Production:
 
@@ -21,196 +158,120 @@ npm run build
 npm start
 ```
 
-## How it works: loop + anchor + overrides
-
-- **Shift types** are named start/end pairs. An end earlier than the start runs overnight and
-  belongs to the day it starts (22:00–06:00 on the 12th is the 12th's shift). A type marked
-  **starts the next day** begins after its label day: a 00:00 night listed on the 3rd runs
-  00:00–08:00 on the 4th.
-- **The rotation** is a list of types plus a **cycle** — one entry per loop day, either an index
-  into the types or `null` for a day off — and an **anchor date**, which is Day 1 of the loop.
-  Resolution is one modulo, so any loop length works and nothing is materialised.
-- **An override** is stored per date: a day off, or a shift snapshot with its own label and times.
-  The day sheet's **Custom shift** saves a one-off with any name and times on that date. Overrides
-  win over the loop and never change when the types are edited.
-- A rotation with an empty cycle runs in **dates-only mode**: nothing repeats, days are added from
-  the day panel.
-
-`lib/schedule.ts` is the single source of truth for resolution; the month grid, the day answer,
-the stats line and the calendar feed all call it.
-
-## Accounts
-
-Google is the only sign-in. The app runs the OAuth 2.0 code flow itself (`app/auth/google`), reads
-the profile from Google's `userinfo` endpoint, and writes an HMAC-signed session cookie
-(`lib/session.ts`, 30 days, `httpOnly`). There is no user table: Google's stable `sub` is the
-`user_id` on every schedule and saved day, and the cookie carries the name and email for display.
-
-- `ALLOWED_EMAILS` is an optional comma-separated guest list. Empty means any verified Google
-  account. When it is set, the first account also claims the rows the single-user build stored at
-  `user_id='local'`, so an existing rota and its calendar link survive the move.
-- The calendar feed is still token-only and needs no session; the token now finds its owner's rows.
-- Reminders run for every account with a subscribed device, one timer for the process.
-- `next dev` can show a "Continue as local dev" button on `/login` when `ALLOW_DEV_LOGIN=1`; a
-  production build ignores it.
-
-A new account with no rotation lands on `/start`, the first-run wizard: preset loop, day 1, timezone
-and the reminder choice, then the live feed link. Onboarding is derived from "has a rotation", so
-there is no extra flag. `/setup` stays as the by-hand form for custom shifts.
-
-## Screens
-
-| Route                   | What it does                                                                        |
-| ----------------------- | ----------------------------------------------------------------------------------- |
-| `/`                     | Today's answer, a live countdown and the next six days.                             |
-| `/?date=…`              | The day bottom sheet for that date (opened from Today or Month).                    |
-| `/month`                | The month grid, tinted by shift, with month totals.                                 |
-| `/month?m=…&date=…`     | Another month, or that month with one day open in the sheet.                        |
-| `/setup`                | The first-run builder; redirects to `/` once a rotation exists.                     |
-| `/settings`             | Edit the loop, pick a theme, set reminders, copy or rotate the feed, delete it all. |
-| `/calendar.ics?token=…` | The feed (`?download=1` for a file instead).                                        |
-| `/health`               | Plain `{"status":"ok"}` for uptime checks.                                          |
-
-## Calendar feed
-
-`/calendar.ics?token=…` returns `text/calendar` covering `today - 31 days … today + 365 days`,
-built from the resolver on each request. Off days are omitted.
-
-- **Apple Calendar**: open the `webcal://…` link from Settings, or subscribe to the feed URL.
-- **Google Calendar**: Other calendars → + → From this URL → paste the feed URL.
-- **Outlook**: Add calendar → Subscribe from web → paste the feed URL.
-- **Rotate link** in Settings invalidates the old URL. `?download=1` downloads the file instead.
-
-The token is compared with `timingSafeEqual`; missing or wrong tokens return 404.
-
-## Reminders
-
-Shifty pushes a notification before a shift starts. It is **on by default, 2 h 30 m ahead**; the
-lead time is picked in Settings on the same device that will receive them. The browser asks for
-notification permission once, and nothing is sent until it is allowed.
-
-- iOS needs Shifty added to the Home Screen first; Android and desktop work from the tab.
-- `lib/push.ts` makes the VAPID pair on first use and keeps it, with the device subscriptions, in
-  `schedule.notifications`; no push key goes in `.env`. `instrumentation.ts` starts its one-minute
-  timer when the server boots.
-- `public/sw.js` is the only service worker: it shows the pushed reminder and opens `/` on tap.
-- **Send test notification** in Settings proves the device end to end; it subscribes this device
-  first when needed.
-- The timer lives in the server process, so a Docker deploy on Dokploy needs no cron.
-
-## Storage
-
-PocketBase, server-side only, fetched from `lib/store.ts` with a cached superuser token. Collections
-are **locked to superusers**: the app authenticates on the server, so the public API returns 403.
-
-| Collection     | Fields                                                                                                                    |
-| -------------- | ------------------------------------------------------------------------------------------------------------------------- |
-| `schedule`     | `user_id` (unique), `anchor_date`, `timezone`, `types`, `cycle` (JSON), `ics_token`, `notifications` (JSON), `updated_at` |
-| `day_override` | `user_id` + `date` (unique together), `kind`, `label`, `start`, `end_time`                                                |
-
-`user_id` is always `"local"` in v1; it is on every row so auth can be added without a schema
-migration. `lib/store.ts` owns every call: `loadSchedule`, `saveSchedule`, `overridesFor`,
-`setOverride`, `clearOverride`, `rotateToken`, `deleteSchedule`.
-
-## Rendering
-
-`next.config.ts` enables Cache Components and Partial Prefetching. Today and Month are prerendered:
-`lib/data.ts` caches the rotation and overrides behind the `shifty` tag, and the URL-only parts
-(`?date`, `?m`, `?welcome=1`) are read by small client islands. Settings, `/settings/schedule` and
-Setup stay dynamic.
-Every action calls `updateTag('shifty')` before revalidating a path, so a save is visible on the
-next read.
-
-## Checks
+Or build the standalone image described in [self-hosting](docs/self-hosting.md):
 
 ```bash
-npm test           # node --test "lib/*.test.ts" — resolver and feed
-npm run typecheck  # tsc --noEmit
-npm run format     # prettier + Tailwind class order
-npm run build      # production build (also type-checks)
-```
-
-## Structure
-
-```text
-app/
-├── layout.tsx           shell, fonts, theme scripts, metadata
-├── page.tsx             Today: answer board, next days, day sheet
-├── month/page.tsx       Month: grid, totals, day sheet
-├── setup/page.tsx       first-run builder
-├── settings/page.tsx    account, schedule summary, theme, reminders, feed link, delete
-├── settings/schedule/page.tsx  loop editor
-├── actions.ts           every mutation (server actions)
-├── calendar.ics/route.ts
-├── fonts.ts             local fonts from app/fonts
-└── globals.css          Tailwind + editorial tokens + component layer
-components/
-├── ui/                  shadcn primitives (button, input, label, alert-dialog,
-│                        select, toggle-group, popover, calendar) plus a local slot
-└── *.tsx                app islands: AppShell, DaySheet, DaySheetQuery, MonthScreen,
-                         MonthFromQuery, RotationForm, Theme, ThemeChoice, FeedCard,
-                         Confirm, Countdown, QueryToasts, Toaster, QueryLink, Logo;
-                         server: Calendar
-lib/
-├── schedule.ts          pure resolver, validation, presets, month grid and stats
-├── dates.ts             day arithmetic and zone-aware instants
-├── view.ts              page view models
-├── data.ts              cached loadShifty() behind the `shifty` tag
-├── types.ts             ShiftyData shared with client islands
-├── store.ts             PocketBase repository
-└── ics.ts               RFC 5545 feed builder
+docker build -t shifty .
+docker run --env-file .env -p 3000:3000 shifty
 ```
 
 ## Configuration
 
-| Variable               | Purpose                                              |
-| ---------------------- | ---------------------------------------------------- |
-| `ENV`                  | Shown in the settings footer (`dev`, `production`)   |
-| `APP_VERSION`          | Shown in the settings footer and the feed user agent |
-| `POCKETBASE_URL`       | Base URL of the PocketBase instance                  |
-| `POCKETBASE_IDENTITY`  | Superuser email                                      |
-| `POCKETBASE_PASSWORD`  | Superuser password (never commit `.env`)             |
-| `GOOGLE_CLIENT_ID`     | Google OAuth 2.0 Web client id                       |
-| `GOOGLE_CLIENT_SECRET` | Google OAuth 2.0 client secret                       |
-| `AUTH_SECRET`          | Signs the session cookie; at least 32 characters     |
-| `ALLOWED_EMAILS`       | Optional guest list; empty means open sign-up        |
-| `APP_URL`              | Public origin, for the OAuth redirect and feed links |
+Every variable, its default and its failure mode is in
+[configuration](docs/configuration.md). The short list:
 
-## Components
+| Variable                                      | Purpose                                                                      |
+| --------------------------------------------- | ---------------------------------------------------------------------------- |
+| `POCKETBASE_URL`                              | Base URL of the PocketBase instance                                          |
+| `POCKETBASE_IDENTITY` / `POCKETBASE_PASSWORD` | The superuser the server authenticates as                                    |
+| `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET`   | Google OAuth 2.0 Web client                                                  |
+| `AUTH_SECRET`                                 | Signs the 30-day session cookie; 32+ characters                              |
+| `APP_URL`                                     | Public origin for OAuth redirects and feed links                             |
+| `ALLOWED_EMAILS`                              | Optional comma-separated guest list; empty means any verified Google account |
+| `ENV` / `APP_VERSION`                         | Shown in the Settings footer and the PocketBase user agent                   |
 
-The primitives are shadcn/ui on the Radix base, installed from the `radix-nova` preset
-(`components.json`). They keep shadcn's structure, keyboard behaviour and ARIA wiring, but their
-classes are replaced with the component layer in `app/globals.css`:
+`POCKETBASE_*` must never be prefixed with `NEXT_PUBLIC_`; they are server-only.
 
-- `Button` covers primary, paper, quiet, danger and chip buttons, including `asChild` links.
-- `Input`, `Label` and `Select` cover every control; dates and times stay native inputs.
-- The day bottom sheet is a native `<dialog showModal>`; `AlertDialog` is the destructive confirm.
-- `ToggleGroup` is the Light / Dark / System control; `Toaster` is a ~1 KB local queue behind
-  `toast()`, so no toast library ships to Today or Month.
+## Calendar feed
 
-Semantic shadcn tokens (`--background`, `--primary`, `--border`, …) are mapped onto the
-palette in the `@theme inline` block, so no component carries its own colour.
+```
+https://your-instance/calendar.ics?token=<feed token>
+```
 
-## Theme and type
+- **Apple Calendar** — open the `webcal://` link from Settings, or subscribe to the
+  feed URL.
+- **Google Calendar** — Other calendars → **+** → **From URL** → paste.
+- **Outlook** — Add calendar → **Subscribe from web** → paste.
+- **Replace the link** in Settings invalidates the old URL; every old subscriber
+  goes quiet until it is given the new one.
 
-The visual theme is **editorial analytics** after Seline: a warm-stone canvas (`#fafaf9`), flat
-white cards with hairline rules, stone neutrals, and a single cyan accent (`#3ba6f1`) for the
-primary action, the live shift and one sky-wash highlight per headline. One deep floating shadow
-is reserved for a single element per page. Tokens live in `app/globals.css`; there are no `dark:`
-variants and no `shadow-*` utilities in components.
+The token is the key: no session is needed, and a missing or wrong token is a 404.
+The feed carries `SUMMARY: <shift name> shift`, real UTC start/end instants, and
+omits off days. `?download=1` sends it as `shifty.ics`. Details in
+[calendar feed](docs/calendar-feed.md).
 
-`data-theme` on `<html>` is `light` or `dark`; the saved choice (`light`, `dark` or `system`) is in
-`localStorage["shifty-theme"]`. A pre-paint script applies it, and a second small script handles the
-header toggle and the Settings segmented control before React hydrates, so the theme works on the
-first tap. `system` follows `prefers-color-scheme` live.
+## Reminders
 
-Fonts are served locally from `app/fonts` via `next/font/local`:
+Reminders are on by default, 2 h 30 m before the shift, and set per device. The
+browser asks once; nothing is sent until permission is granted. iOS needs Shifty
+added to the Home Screen first — Safari tabs cannot receive Web Push.
 
-- **Inter Tight** — display and headings (weight 400, tight tracking)
-- **Inter** — body, controls, times and figures
+There is no VAPID key in `.env` and no cron: the server makes a key pair on first
+use, keeps it beside the device subscriptions in `schedule.notifications`, and a
+one-minute timer started by `instrumentation.ts` sends what is due. Run only one
+process per PocketBase instance, or a reminder can arrive twice. See
+[reminders](docs/reminders.md).
 
-Both are free for commercial use (SIL Open Font License).
+## Project structure
+
+```text
+app/
+├── page.tsx                  Today: hero, countdown, next six days, day sheet
+├── month/page.tsx            Month grid and totals
+├── setup/page.tsx            By-hand rotation builder
+├── start/page.tsx            First-run wizard
+├── settings/                 Account, theme, reminders, feed, delete, loop editor
+├── login/ · auth/google/     Google OAuth code flow
+├── about/ · privacy/ · terms/  Public pages (the only indexable ones)
+├── actions.ts                Every mutation, as server actions
+├── auth-actions.ts           Sign in (dev only) and sign out
+├── calendar.ics/route.ts     The feed
+└── health/route.ts           {"status":"ok"} for uptime checks
+components/                   App islands + shadcn/ui primitives
+lib/
+├── schedule.ts               Resolver, validation, presets, month grid, stats
+├── dates.ts                  UTC day arithmetic and zone-aware instants
+├── view.ts                   Page view models
+├── store.ts                  The only PocketBase client
+├── ics.ts                    RFC 5545 builder
+├── notifications.ts          Reminder rule
+├── push.ts                   VAPID, Web Push, the timer
+└── session.ts · auth.ts      Signed cookie and the signed-in user
+pocketbase/collections.json   The two collections, ready to import
+```
+
+## Checks
+
+```bash
+npm test           # node --test "lib/*.test.ts" — 36 tests, no network
+npm run typecheck  # tsc --noEmit
+npm run format     # prettier, including Tailwind class order
+npm run build      # production build
+```
+
+Tests cover the resolver, view models, the feed, the reminder rule and the session
+seal. Nothing in the test suite touches PocketBase or Google.
+
+## Docs
+
+- [Documentation index](docs/README.md) — who each document is for
+- [Getting started](docs/getting-started.md) — from clone to a working rota
+- [User guide](docs/user-guide.md) — every screen and journey, in plain language
+- [Architecture](docs/architecture.md) — components, request flows, caching, decisions
+- [Reference](docs/reference.md) — routes, actions, modules, data shapes
+- [Data model](docs/data-model.md) — collections, fields, indexes
+- [Self-hosting](docs/self-hosting.md) — Docker, reverse proxy, backups, upgrades
+- [Configuration](docs/configuration.md) · [Troubleshooting](docs/troubleshooting.md)
+- [Security](SECURITY.md) · [Contributing](CONTRIBUTING.md)
 
 ## History
 
-v1 was a FastAPI + Jinja2 + HTMX + Alpine app, tagged `v1-fastapi`.
+v1 was a FastAPI + Jinja2 + HTMX + Alpine app, tagged
+[`v1-fastapi`](https://github.com/Rastin-Amani/Shifty/tree/v1-fastapi). The rewrite
+kept the resolver's rules and moved the app to Next.js App Router, with per-account
+rows and Web Push reminders.
+
+## License
+
+MIT — see [LICENSE](LICENSE). The fonts (Inter, Inter Tight) are SIL Open Font
+License and are served locally from `app/fonts`.
