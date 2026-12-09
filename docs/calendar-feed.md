@@ -38,8 +38,8 @@ Apple shows a **Shifty** calendar. Event titles are `<shift name> shift`.
 2. **Other calendars → + → From URL**.
 3. Paste the Feed URL and click **Add calendar**.
 
-Google refreshes external calendars on its own schedule. A change made in Shifty can
-take from minutes to several hours to appear there, depending on Google.
+Google refreshes external calendars on its own schedule. A change made in Shifty
+appears there when Google next refreshes it, not immediately.
 
 ### Outlook
 

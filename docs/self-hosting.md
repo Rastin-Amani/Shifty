@@ -33,8 +33,8 @@ The image is multi-stage and uses `output: "standalone"`:
 
 Optional build args: `POCKETBASE_URL`, `POCKETBASE_IDENTITY`,
 `POCKETBASE_PASSWORD`, `APP_VERSION`, `ENV`. The build succeeds without them because
-every page that touches the database is dynamic; supplying them only warms any
-cached work. Runtime environment variables are what matter.
+every page that touches the database is dynamic. Runtime environment variables are
+what matter.
 
 ## 2. Run it
 

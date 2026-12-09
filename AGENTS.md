@@ -24,6 +24,10 @@ npm run format     # prettier, including Tailwind class order
 
 ## Architecture
 
+- `docs/` holds the documentation set: user guide, getting started, configuration,
+  architecture, reference, data model, calendar feed, reminders, self-hosting and
+  troubleshooting; `README.md` is the front door. The docs are verified against the
+  code, so a behaviour change updates the matching page.
 - `app/` owns routing. Pages are server components; `app/layout.tsx` owns the shell.
 - `app/actions.ts` owns every mutation as a server action. It validates at the trust boundary and
   returns `{ error }` instead of throwing on bad input.

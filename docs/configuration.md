@@ -60,16 +60,18 @@ request to `/auth/google` redirects back with `?error=config`.
 
 ### Addresses and identity
 
-| Variable      | Required    | Default                                            | Used by                                                       |
-| ------------- | ----------- | -------------------------------------------------- | ------------------------------------------------------------- |
-| `APP_URL`     | recommended | request origin, else `https://shifty.rastin.cloud` | OAuth redirect, feed links, Web Push `subject`, `lib/site.ts` |
-| `ENV`         | no          | `dev`                                              | Settings footer                                               |
-| `APP_VERSION` | no          | `0.6.0`                                            | Settings footer, PocketBase user agent, OAuth JSON-LD         |
+| Variable      | Required    | Default                                                                                                | Used by                                                       |
+| ------------- | ----------- | ------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------- |
+| `APP_URL`     | recommended | request headers (`localhost:3000` fallback); `https://shifty.rastin.cloud` for `SITE_URL` and Web Push | OAuth redirect, feed links, Web Push `subject`, `lib/site.ts` |
+| `ENV`         | no          | `dev`                                                                                                  | Settings footer                                               |
+| `APP_VERSION` | no          | `0.6.0`                                                                                                | Settings footer, PocketBase user agent, OAuth JSON-LD         |
 
 - Set `APP_URL` to the public origin with no trailing slash, for example
   `https://shifty.example.com`. Without it, `baseUrl()` derives the origin from
   `x-forwarded-host`/`host` and `x-forwarded-proto`; behind a proxy that drops those
   headers you get `localhost`, which breaks the OAuth redirect and the feed link.
+  `SITE_URL` (metadata, robots, sitemap) and the Web Push subject fall back to
+  `https://shifty.rastin.cloud` when `APP_URL` is unset.
 - `APP_URL` also becomes the VAPID `subject` for Web Push. Some push services reject
   a subject that is not a URL or `mailto:` address, which is another reason to set
   it in production.
