@@ -59,7 +59,7 @@ Starts at 08:00, 2 h 30 m from now.
 ```
 
 The title is `<shift name> shift`; the body uses the lead time you chose. Tapping it
-opens `/`.
+opens (or focuses) the app.
 
 A test notification is titled **Shifty** and says _"Test notification. Shift
 reminders will arrive like this."_
@@ -77,8 +77,8 @@ There is no cron and no key in `.env`.
     - loads today's saved days for each,
     - asks `reminderDue()` whether a shift's reminder instant has just passed,
     - sends one Web Push message to each device.
-4. `public/sw.js` — the only service worker — shows the notification and opens `/`
-   on click.
+4. `public/sw.js` — the only service worker — shows the notification and opens (or
+   focuses) the app on click.
 
 The due window is five minutes wide, wider than the one-minute tick, so a slow or
 delayed tick still fires. The timer remembers what it sent in memory to avoid

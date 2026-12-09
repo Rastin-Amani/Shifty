@@ -85,7 +85,7 @@ reminders and the calendar link. No account list, no public shifts, no analytics
 | **Calendar feed** | A token-only `.ics` URL covering the last 31 and the next 365 days. Works in Apple Calendar, Google Calendar and Outlook; `?download=1` downloads the file. |
 | **Reminders**     | Web Push before each shift, on by default 2 h 30 m ahead, per device. A test notification proves the device end to end.                                     |
 | **Themes**        | Warm stone light and black dark, both driven by CSS variables; system, light or dark, applied before first paint.                                           |
-| **PWA**           | Installable on a phone; the service worker only shows a push and opens `/`.                                                                                 |
+| **PWA**           | Installable on a phone; the service worker only shows a push and opens the app.                                                                             |
 
 ## How the schedule works
 
@@ -270,6 +270,13 @@ v1 was a FastAPI + Jinja2 + HTMX + Alpine app, tagged
 [`v1-fastapi`](https://github.com/Rastin-Amani/Shifty/tree/v1-fastapi). The rewrite
 kept the resolver's rules and moved the app to Next.js App Router, with per-account
 rows and Web Push reminders.
+
+## Who builds this
+
+[Rastin Amani](https://github.com/Rastin-Amani) builds and maintains Shifty. It grew
+out of needing one honest answer to "what am I working on?" without maintaining a
+calendar by hand. The live instance is
+[shifty.rastin.cloud](https://shifty.rastin.cloud).
 
 ## License
 
