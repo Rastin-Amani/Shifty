@@ -262,7 +262,7 @@ seal. Nothing in the test suite touches PocketBase or Google.
 - [Data model](docs/data-model.md) — collections, fields, indexes
 - [Self-hosting](docs/self-hosting.md) — Docker, reverse proxy, backups, upgrades
 - [Configuration](docs/configuration.md) · [Troubleshooting](docs/troubleshooting.md)
-- [Security](SECURITY.md) · [Contributing](CONTRIBUTING.md)
+- [Security](SECURITY.md) · [Contributing](CONTRIBUTING.md) · [Changelog](CHANGELOG.md)
 
 ## History
 
